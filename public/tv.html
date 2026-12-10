@@ -10,8 +10,11 @@
     #app { height: 100vh; display: flex; flex-direction: column; padding: 2.5vh 3vw; }
     header { display: flex; justify-content: space-between; align-items: center; font-size: 1.4rem; color: var(--muted); }
     header .brand { color: var(--gold); font-weight: 800; letter-spacing: 0.05em; }
-    header .code { font-size: 1rem; color: var(--muted); opacity: 0.5; letter-spacing: 0.15em; min-width: 8vw; text-align: right; }
+    header .code { font-size: 1rem; color: var(--muted); opacity: 0.5; letter-spacing: 0.15em; }
     header .brand { min-width: 8vw; }
+    header .right { min-width: 8vw; display: flex; justify-content: flex-end; align-items: center; gap: 0.6em; }
+    header .reset { font-size: 0.9rem; padding: 0.2em 0.55em; opacity: 0.35; }
+    header .reset:hover, header .reset:focus { opacity: 1; }
     .scorebar { display: flex; gap: 1.5vw; }
     .sb { display: flex; align-items: center; gap: 0.6em; padding: 0.25em 1em; border-radius: 999px; background: var(--card); border: 2px solid var(--team); font-size: 1.5rem; font-weight: 700; }
     .sb b { color: var(--team); font-size: 1.9rem; font-weight: 900; }
@@ -72,7 +75,7 @@
     <header>
       <div class="brand">🍺 PUBQUIZ</div>
       <div id="scorebar" class="scorebar"></div>
-      <div id="hdr" class="code"></div>
+      <div class="right"><span id="hdr" class="code"></span><button class="ghost reset" title="Room resetten" onclick="newRoom()">↺</button></div>
     </header>
     <main id="main"></main>
     <footer id="footer"></footer>
@@ -113,7 +116,11 @@
 
     function send(obj) { conn?.send(obj); }
     window.tvAction = (type, extra = {}) => send({ type, ...extra });
-    window.newRoom = () => { if (confirm("Nieuwe room starten? Het huidige spel stopt.")) boot(true); };
+    window.newRoom = () => {
+      if (!confirm("Room resetten? Het huidige spel stopt en iedereen moet opnieuw meedoen met de nieuwe code.")) return;
+      send({ type: "close" });
+      setTimeout(() => boot(true), 300);
+    };
 
     function render() {
       const s = state;

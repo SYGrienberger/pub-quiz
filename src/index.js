@@ -230,6 +230,19 @@ export class QuizRoom extends DurableObject {
         break;
       }
 
+      case "close": {
+        // tv sluit de room: iedereen eruit en alles wissen
+        if (att.role !== "tv") return;
+        for (const other of this.ctx.getWebSockets()) {
+          try {
+            other.close(4004, "Room gesloten");
+          } catch {}
+        }
+        await this.ctx.storage.deleteAll();
+        this.state = null;
+        return;
+      }
+
       case "restart": {
         if (att.role !== "tv") return;
         s.phase = "lobby";
