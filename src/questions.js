@@ -53,7 +53,7 @@ export const ROUNDS = [
       { q: "Welke Nederlandse DJ scoorde in 2013 als 17-jarige een wereldhit met 'Animals'?", a: "Martin Garrix", e: "Martin Garrix (Martijn Garritsen) werd daarna meerdere keren uitgeroepen tot nummer 1 DJ ter wereld." },
       { q: "Met welk nummer ging Joost Klein in 2024 naar het Eurovisiesongfestival?", a: "Europapa", e: "Joost werd vlak voor de finale gediskwalificeerd, maar 'Europapa' werd toch een enorme hit door heel Europa." },
       { q: "Wie won in 2019 het Eurovisiesongfestival voor Nederland?", a: "Duncan Laurence", e: "Met 'Arcade' won hij de eerste Nederlandse songfestivaloverwinning sinds 1975." },
-      { q: "Welk nummer stond het vaakst op nummer 1 in de Top 2000?", a: "Bohemian Rhapsody (Queen)", e: "Het nummer uit 1975 stond al meer dan twintig keer bovenaan. Alleen een paar andere nummers, zoals 'Hotel California' en 'Roller Coaster', wisten het te verdringen." },
+      { q: "Welk nummer stond het vaakst op nummer 1 in de Top 2000?", a: "Bohemian Rhapsody (Queen)", e: "Het nummer uit 1975 staat bijna elk jaar bovenaan. Een van de weinige nummers die het versloeg, was 'Roller Coaster' van Danny Vera." },
       { q: "Welke Nederlandse band scoorde in 1969 een wereldhit met 'Venus'?", a: "Shocking Blue", e: "Met zangeres Mariska Veres haalde de band uit Den Haag zelfs de nummer 1 in Amerika." },
       { q: "Welke Zweedse DJ maakte 'Wake Me Up' en 'Levels'?", a: "Avicii", e: "Tim Bergling (Avicii) overleed in 2018 op 28-jarige leeftijd. 'Wake Me Up' mixte dance met countrygitaar." },
       { q: "Welke zangeres maakte in 2024 samen met Bruno Mars de hit 'APT.'?", a: "Rosé (van Blackpink)", e: "'APT.' is vernoemd naar een Koreaans drankspelletje. Het werd een van de grootste hits van dat jaar." },
