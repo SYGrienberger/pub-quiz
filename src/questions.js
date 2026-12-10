@@ -52,10 +52,10 @@ export const ROUNDS = [
     questions: [
       { q: "Welke Nederlandse trance-DJ presenteert sinds 2001 de wekelijkse radioshow 'A State of Trance'?", a: "Armin van Buuren", e: "De show wordt wereldwijd door miljoenen mensen beluisterd. Armin werd vijf keer uitgeroepen tot beste DJ ter wereld." },
       { q: "Met welk nummer won Teach-In in 1975 het Eurovisiesongfestival voor Nederland?", a: "Ding-a-dong", e: "Daarna duurde het 44 jaar voordat Duncan Laurence in 2019 weer won voor Nederland." },
-      { q: "Uit welk land kwam de winnaar van het Eurovisiesongfestival 2025?", a: "Oostenrijk", e: "JJ won in Bazel met 'Wasted Love', een mix van pop en opera." },
+      { q: "Welke zangeres brak in 2023 het record voor de meeste Grammy's ooit gewonnen?", a: "Beyoncé", e: "Met haar album 'Renaissance' kwam ze op 32 Grammy's. Ze begon haar carrière bij Destiny's Child." },
       { q: "Welk nummer stond het vaakst op nummer 1 in de Top 2000?", a: "Bohemian Rhapsody (Queen)", e: "Het nummer uit 1975 staat bijna elk jaar bovenaan. Een van de weinige nummers die het versloeg, was 'Roller Coaster' van Danny Vera." },
       { q: "Welke Nederlandse band scoorde in 1969 een wereldhit met 'Venus'?", a: "Shocking Blue", e: "Met zangeres Mariska Veres haalde de band uit Den Haag zelfs de nummer 1 in Amerika." },
-      { q: "Met welk nummer won Loreen in 2023 voor de tweede keer het Songfestival?", a: "Tattoo", e: "Ze won eerder in 2012 met 'Euphoria'. Ze is pas de tweede artiest die het festival twee keer won." },
+      { q: "Van welke Nederlandse band is het nummer 'Is dit alles'?", a: "Doe Maar", e: "Doe Maar zorgde begin jaren 80 voor echte 'Doe Maar-gekte'. Hun nummers zijn later vaak gecoverd, onder meer door Snelle." },
       { q: "Tegen welke rapper was Kendrick Lamars hit 'Not Like Us' (2024) gericht?", a: "Drake", e: "Het diss-nummer won vijf Grammy's, waaronder Plaat en Nummer van het Jaar." },
       { q: "Wat is de echte voornaam van Lady Gaga?", a: "Stefani", e: "Ze heet Stefani Germanotta. Haar artiestennaam komt van het Queen-nummer 'Radio Ga Ga'." },
       { q: "Van welke band is het nummer 'Hotel California'?", a: "Eagles", e: "Het nummer uit 1976 is bekend om zijn lange gitaarsolo en staat elk jaar hoog in de Top 2000." },
