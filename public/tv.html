@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pubquiz – TV</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    html, body { height: 100%; overflow: hidden; font-size: 1.15vw; }
+    #app { height: 100vh; display: flex; flex-direction: column; padding: 2.5vh 3vw; }
+    header { display: flex; justify-content: space-between; align-items: center; font-size: 1.4rem; color: var(--muted); }
+    header .brand { color: var(--gold); font-weight: 800; letter-spacing: 0.05em; }
+    header .code { background: var(--card); border-radius: var(--radius); padding: 0.3em 0.8em; }
+    header .code b { color: var(--text); letter-spacing: 0.15em; }
+    main { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+    footer { display: flex; justify-content: space-between; align-items: center; gap: 2vw; font-size: 1.3rem; }
+    button { font-size: 1.5rem; }
+
+    /* lobby */
+    .lobby { text-align: center; }
+    .lobby .join { font-size: 2rem; color: var(--muted); }
+    .lobby .url { font-size: 2.6rem; color: var(--text); font-weight: 700; margin: 0.2em 0 0.6em; }
+    .bigcode { font-size: 12rem; font-weight: 900; letter-spacing: 0.12em; color: var(--gold); line-height: 1; text-shadow: 0 0.05em 0.3em #f6c45340; }
+    .teams { display: flex; justify-content: center; gap: 3vw; margin-top: 5vh; }
+    .teamcard { min-width: 22vw; padding: 1.2em 2em; border-radius: var(--radius); background: var(--card); border: 3px solid var(--team, var(--line)); font-size: 2.4rem; font-weight: 800; }
+    .teamcard.empty { border-style: dashed; color: var(--muted); font-weight: 400; font-size: 1.8rem; }
+    .teamcard .x { font-size: 1rem; padding: 0.3em 0.7em; margin-left: 0.8em; vertical-align: middle; }
+
+    /* vraag */
+    .qmeta { font-size: 2rem; color: var(--gold); font-weight: 700; }
+    .qnum { font-size: 1.6rem; color: var(--muted); margin-top: 0.3em; }
+    .qtext { font-size: 4.4rem; font-weight: 800; line-height: 1.2; margin: 4vh 0; max-width: 85vw; }
+    .progress { display: flex; gap: 0.6vw; margin-top: 1vh; }
+    .progress span { flex: 1; height: 0.8vh; background: var(--card); border-radius: 1vh; }
+    .progress span.done { background: var(--gold); }
+    .status { display: flex; gap: 2vw; }
+    .pill { white-space: nowrap; padding: 0.6em 1.2em; border-radius: 999px; background: var(--card); border: 2px solid var(--team); font-size: 1.6rem; }
+    .pill.ok { background: var(--team); color: #111; font-weight: 700; }
+
+    /* review */
+    .rtitle { font-size: 2.2rem; font-weight: 800; margin-bottom: 1.5vh; }
+    .rtitle span { color: var(--gold); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1.2vh 1.5vw; flex: 1; min-height: 0; }
+    .rcard { background: var(--card); border-radius: var(--radius); padding: 0.8vh 1vw; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
+    .rcard .rq { font-size: 0.9rem; color: var(--muted); }
+    .rcard .rq b { color: var(--gold); }
+    .rcard .ra { font-size: 1.35rem; font-weight: 800; margin: 0.1em 0; line-height: 1.15; }
+    .rcard .re { font-size: 0.82rem; color: #d6d5e6; line-height: 1.25; }
+    .rcard .rt { display: flex; gap: 1vw; margin-top: 0.3em; font-size: 0.9rem; flex-wrap: wrap; }
+    .rcard .rt > span { border-left: 4px solid var(--team); padding-left: 0.4em; }
+    .mark { font-weight: 900; }
+
+    /* scores */
+    .scores { display: flex; flex-direction: column; gap: 3vh; align-items: center; }
+    .scores h1 { font-size: 3.4rem; margin: 0 0 2vh; }
+    .srow { width: 70vw; display: grid; grid-template-columns: 18vw 1fr 8vw; align-items: center; gap: 2vw; font-size: 2.6rem; font-weight: 800; }
+    .bar { height: 6vh; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+    .bar div { height: 100%; background: var(--team); transition: width 1.2s ease; }
+    .srow .plus { font-size: 1.6rem; color: var(--good); display: block; font-weight: 600; }
+    .total { text-align: right; }
+    .winner { font-size: 5rem; color: var(--gold); font-weight: 900; }
+    .start-screen { text-align: center; }
+    .start-screen h1 { font-size: 6rem; color: var(--gold); margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="banner" class="banner hidden"></div>
+  <div id="app">
+    <header>
+      <div class="brand">🍺 PUBQUIZ</div>
+      <div id="hdr" class="code"></div>
+    </header>
+    <main id="main"></main>
+    <footer id="footer"></footer>
+  </div>
+
+  <script type="module">
+    import { connect, esc, $, roomExists } from "/common.js";
+
+    const HOST = location.host;
+    let conn = null;
+    let state = null;
+    let countdownTimer = null;
+
+    function teamClass(i) { return `team-${i % 2}`; }
+
+    async function createRoom() {
+      const res = await fetch("/api/rooms", { method: "POST" });
+      const { code } = await res.json();
+      return code;
+    }
+
+    async function boot(forceNew = false) {
+      if (conn) conn.close();
+      let code = forceNew ? null : localStorage.getItem("tvRoom");
+      if (code && !(await roomExists(code))) code = null;
+      if (!code) code = await createRoom();
+      localStorage.setItem("tvRoom", code);
+      conn = connect(code, "tv", {
+        onState: (s) => { state = s; render(); },
+        onStatus: (st) => {
+          const b = $("#banner");
+          if (st === "open") b.classList.add("hidden");
+          else if (st === "gone") boot(true);
+          else { b.textContent = "Verbinding kwijt, opnieuw verbinden…"; b.classList.remove("hidden"); }
+        },
+      });
+    }
+
+    function send(obj) { conn?.send(obj); }
+    window.tvAction = (type, extra = {}) => send({ type, ...extra });
+    window.newRoom = () => { if (confirm("Nieuwe room starten? Het huidige spel stopt.")) boot(true); };
+
+    function render() {
+      const s = state;
+      clearInterval(countdownTimer);
+      $("#hdr").innerHTML = `Ga naar <b>${esc(HOST)}</b> · code <b>${esc(s.code)}</b>`;
+      const main = $("#main"), footer = $("#footer");
+      let focus = null;
+
+      if (s.phase === "lobby") {
+        const cards = [];
+        for (let i = 0; i < s.maxTeams; i++) {
+          const t = s.teams[i];
+          cards.push(t
+            ? `<div class="teamcard ${teamClass(i)}">${esc(t.name)}<button class="ghost x" onclick="tvAction('kick',{teamId:'${t.id}'})">✕</button></div>`
+            : `<div class="teamcard empty">Wacht op team ${i + 1}…</div>`);
+        }
+        main.innerHTML = `
+          <div class="lobby">
+            <div class="join">Pak je telefoon en ga naar</div>
+            <div class="url">${esc(HOST)}</div>
+            <div class="join">Roomcode</div>
+            <div class="bigcode">${esc(s.code)}</div>
+            <div class="teams">${cards.join("")}</div>
+          </div>`;
+        footer.innerHTML = `
+          <button class="ghost" onclick="newRoom()">Nieuwe room</button>
+          <span class="muted">${s.totalRounds} rondes · ${s.totalRounds * s.perRound} vragen</span>
+          <button id="go" ${s.teams.length ? "" : "disabled"} onclick="tvAction('start')">Start de quiz ▶</button>`;
+        focus = "#go";
+      }
+
+      else if (s.phase === "question") {
+        const pills = s.teams.map((t, i) =>
+          `<span class="pill ${teamClass(i)} ${t.answered ? "ok" : ""}">${esc(t.name)} ${t.answered ? "✓" : "denkt na…"}</span>`).join("");
+        const prog = Array.from({ length: s.perRound }, (_, i) => `<span class="${i <= s.q ? "done" : ""}"></span>`).join("");
+        main.innerHTML = `
+          <div class="qmeta">Ronde ${s.round + 1} · ${esc(s.topic)}</div>
+          <div class="qnum">Vraag ${s.q + 1} van ${s.perRound}</div>
+          <div class="progress">${prog}</div>
+          <div class="qtext">${esc(s.question)}</div>`;
+        footer.innerHTML = `
+          <div class="status">${pills}</div>
+          <span id="cd" class="muted"></span>
+          <button id="go" onclick="tvAction('next')">${s.q + 1 < s.perRound ? "Volgende vraag ▶" : "Naar de antwoorden ▶"}</button>`;
+        focus = "#go";
+        if (s.advanceAt) {
+          const tick = () => {
+            const left = Math.max(0, Math.ceil((s.advanceAt - Date.now()) / 1000));
+            const el = $("#cd"); if (el) el.textContent = `Iedereen heeft geantwoord – door in ${left}…`;
+          };
+          tick(); countdownTimer = setInterval(tick, 250);
+        }
+      }
+
+      else if (s.phase === "review") {
+        const cards = s.review.map((item, qi) => {
+          const teams = s.teams.map((t, i) => {
+            const ans = t.answers?.[qi];
+            const m = t.marks?.[qi];
+            const mark = m === true ? `<span class="mark good">✓</span>` : m === false ? `<span class="mark bad">✗</span>` : `<span class="muted">?</span>`;
+            return `<span class="${teamClass(i)}">${esc(t.name)}: <i>${ans ? esc(ans) : "—"}</i> ${mark}</span>`;
+          }).join("");
+          return `<div class="rcard">
+            <div class="rq"><b>${qi + 1}.</b> ${esc(item.q)}</div>
+            <div class="ra">${esc(item.a)}</div>
+            <div class="re">${esc(item.e)}</div>
+            <div class="rt">${teams}</div>
+          </div>`;
+        }).join("");
+        main.innerHTML = `<div class="rtitle">Antwoorden ronde ${s.round + 1}: <span>${esc(s.topic)}</span></div><div class="grid">${cards}</div>`;
+        const pills = s.teams.map((t, i) =>
+          `<span class="pill ${teamClass(i)} ${t.reviewDone ? "ok" : ""}" style="font-size:1.3rem">${esc(t.name)} ${t.reviewDone ? "klaar ✓" : `${t.markedCount}/${s.perRound}`}</span>`).join("");
+        footer.innerHTML = `
+          <div class="status">${pills}</div>
+          <span class="muted">Kijk na op je telefoon</span>
+          <button class="ghost" onclick="if(confirm('Nakijken afronden? Niet-beoordeelde vragen tellen als fout.')) tvAction('next')">Forceer score</button>`;
+      }
+
+      else if (s.phase === "scores" || s.phase === "end") {
+        const sorted = s.teams.map((t, i) => ({ ...t, i }));
+        const max = s.totalRounds * s.perRound;
+        const rows = sorted.map((t) => `
+          <div class="srow ${teamClass(t.i)}">
+            <div>${esc(t.name)}${s.phase === "scores" ? `<span class="plus">+${t.lastRoundScore} deze ronde</span>` : ""}</div>
+            <div class="bar"><div style="width:0%" data-w="${(t.score / max) * 100}"></div></div>
+            <div class="total">${t.score}</div>
+          </div>`).join("");
+        let title;
+        if (s.phase === "scores") title = `<h1>Stand na ronde ${s.round + 1} van ${s.totalRounds}</h1>`;
+        else {
+          const top = Math.max(...s.teams.map((t) => t.score));
+          const winners = s.teams.filter((t) => t.score === top);
+          title = `<div class="winner">${winners.length > 1 ? "Gelijkspel!" : `🏆 ${esc(winners[0].name)} wint!`}</div><h1>Eindstand</h1>`;
+        }
+        main.innerHTML = `<div class="scores">${title}${rows}</div>`;
+        requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar div").forEach((d) => (d.style.width = d.dataset.w + "%")), 50));
+        if (s.phase === "scores") {
+          footer.innerHTML = `
+            <span class="muted">${s.nextTopic ? `Volgende ronde: <b style="color:var(--text)">${esc(s.nextTopic)}</b>` : "Dat was de laatste ronde!"}</span>
+            <span></span>
+            <button id="go" onclick="tvAction('next')">${s.nextTopic ? "Volgende ronde ▶" : "Naar de eindstand ▶"}</button>`;
+        } else {
+          footer.innerHTML = `
+            <button class="ghost" onclick="newRoom()">Nieuwe room</button>
+            <span></span>
+            <button id="go" onclick="if(confirm('Opnieuw beginnen met dezelfde teams?')) tvAction('restart')">Opnieuw spelen ↺</button>`;
+        }
+        focus = "#go";
+      }
+
+      if (focus) $(focus)?.focus();
+    }
+
+    boot().catch((e) => { $("#main").innerHTML = `<div class="start-screen"><h1>Oeps</h1><p>${esc(e.message)}</p></div>`; });
+  </script>
+</body>
+</html>

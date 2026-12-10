@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#12131f" />
+  <title>Pubquiz</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    body { font-size: 17px; }
+    #app { max-width: 520px; margin: 0 auto; padding: 20px 16px 120px; }
+    h1 { font-size: 28px; margin: 8px 0 4px; }
+    h1 .brand { color: var(--gold); }
+    .top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+    .top .tname { color: var(--team); font-weight: 700; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+    label { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+    .codeinput { font-size: 32px; letter-spacing: 0.4em; text-align: center; font-weight: 800; }
+    .full { width: 100%; margin-top: 16px; font-size: 18px; }
+    .err { color: var(--bad); min-height: 1.4em; margin-top: 10px; }
+    .meta { color: var(--gold); font-weight: 700; font-size: 15px; }
+    .question { font-size: 22px; font-weight: 700; line-height: 1.3; margin: 8px 0 4px; }
+    .sent { margin-top: 10px; color: var(--good); }
+    .center { text-align: center; }
+    .big { font-size: 22px; font-weight: 700; }
+
+    .ritem { background: var(--card); border-radius: var(--radius); padding: 12px 14px; margin: 10px 0; border: 2px solid transparent; }
+    .ritem.yes { border-color: var(--good); }
+    .ritem.no { border-color: var(--bad); }
+    .ritem .rq { font-size: 14px; color: var(--muted); }
+    .ritem .mine { margin: 6px 0 2px; }
+    .ritem .mine b { font-size: 18px; }
+    .ritem .right { font-size: 15px; }
+    .ritem .right b { color: var(--gold); }
+    .ritem .btns { display: flex; gap: 8px; margin-top: 10px; }
+    .ritem .btns button { flex: 1; padding: 10px; background: var(--bg2); color: var(--text); border: 2px solid var(--line); font-size: 16px; }
+    .ritem .btns button.on.g { background: var(--good); color: #062; border-color: var(--good); }
+    .ritem .btns button.on.f { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .sticky { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+    .sticky > * { max-width: 520px; margin: 0 auto; display: block; }
+    .scoreline { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 20px; }
+    .scoreline:last-child { border: 0; }
+    .scoreline .n { color: var(--team); font-weight: 700; }
+    .tvlink { display: block; text-align: center; margin-top: 30px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="banner" class="banner hidden"></div>
+  <div id="app"></div>
+
+  <script type="module">
+    import { connect, esc, $, roomExists } from "/common.js";
+
+    const app = $("#app");
+    let conn = null;
+    let state = null;
+    let code = null;
+    let renderedKey = null;
+    let joinError = "";
+
+    const tokenKey = (c) => `team:${c}`;
+
+    // ---------------------------------------------------- join-scherm
+    function showJoin(prefill = "") {
+      if (conn) { conn.close(); conn = null; }
+      state = null; renderedKey = null;
+      const params = new URLSearchParams(location.search);
+      const c = prefill || params.get("code") || localStorage.getItem("lastCode") || "";
+      app.innerHTML = `
+        <h1><span class="brand">🍺 Pubquiz</span></h1>
+        <p class="muted">Vul de code in die op de tv staat en kies een teamnaam.</p>
+        <form id="joinForm" class="card">
+          <label for="code">Roomcode</label>
+          <input id="code" class="codeinput" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" value="${esc(c)}" />
+          <label for="name">Teamnaam</label>
+          <input id="name" maxlength="24" autocomplete="off" placeholder="bijv. De Mannen" value="${esc(localStorage.getItem("lastName") || "")}" />
+          <button class="full" type="submit">Meedoen</button>
+          <div class="err" id="err">${esc(joinError)}</div>
+        </form>
+        <a class="tvlink" href="/tv">Dit is de tv? Open het tv-scherm →</a>`;
+      joinError = "";
+      $("#joinForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const c = $("#code").value.trim();
+        const name = $("#name").value.trim();
+        if (!/^\d{4}$/.test(c)) return ($("#err").textContent = "De code bestaat uit 4 cijfers");
+        if (!name) return ($("#err").textContent = "Kies een teamnaam");
+        if (!(await roomExists(c))) return ($("#err").textContent = "Deze room bestaat niet");
+        localStorage.setItem("lastCode", c);
+        localStorage.setItem("lastName", name);
+        start(c, name);
+      };
+    }
+
+    // ---------------------------------------------------- verbinding
+    function start(c, joinName = null) {
+      code = c;
+      let pendingName = joinName;
+      conn = connect(code, "player", {
+        onState: (s) => {
+          state = s;
+          if (!s.you && pendingName) {
+            conn.send({ type: "join", name: pendingName });
+            pendingName = null;
+            return;
+          }
+          if (s.you && !s.teams.some((t) => t.id === s.you)) {
+            // verwijderd door de tv
+            localStorage.removeItem(tokenKey(code));
+            joinError = "Je team is verwijderd. Doe opnieuw mee.";
+            return showJoin(code);
+          }
+          if (!s.you) {
+            const token = localStorage.getItem(tokenKey(code));
+            if (token) { conn.send({ type: "hello", token }); return; }
+            return showJoin(code);
+          }
+          render();
+        },
+        onMessage: (m) => {
+          if (m.type === "joined") localStorage.setItem(tokenKey(code), m.token);
+          else if (m.type === "unknown-token") {
+            localStorage.removeItem(tokenKey(code));
+            showJoin(code);
+          } else if (m.type === "error") {
+            if (!state?.you) { joinError = m.text; showJoin(code); }
+            else toast(m.text);
+          }
+        },
+        onStatus: (st) => {
+          const b = $("#banner");
+          if (st === "open") b.classList.add("hidden");
+          else if (st === "gone") { localStorage.removeItem(tokenKey(code)); joinError = "Deze room bestaat niet meer."; showJoin(""); }
+          else { b.textContent = "Verbinding kwijt, opnieuw verbinden…"; b.classList.remove("hidden"); }
+        },
+      });
+    }
+
+    function toast(text) {
+      const b = $("#banner");
+      b.textContent = text; b.classList.remove("hidden");
+      setTimeout(() => b.classList.add("hidden"), 3000);
+    }
+
+    const send = (o) => conn?.send(o);
+    window.act = (type, extra = {}) => send({ type, ...extra });
+
+    // ---------------------------------------------------- schermen
+    function render() {
+      const s = state;
+      const idx = s.teams.findIndex((t) => t.id === s.you);
+      const me = s.teams[idx];
+      document.body.className = `team-${idx % 2}`;
+      const top = `<div class="top"><span>Room ${esc(s.code)}</span><span class="tname">${esc(me.name)}</span><span>${me.score} pt</span></div>`;
+
+      if (s.phase === "question") {
+        // niet opnieuw tekenen zolang het dezelfde vraag is, anders verlies je je getypte tekst
+        const key = `q-${s.round}-${s.q}`;
+        if (renderedKey === key) return updateQuestionStatus(me);
+        renderedKey = key;
+        app.innerHTML = `${top}
+          <div class="meta">Ronde ${s.round + 1} · ${esc(s.topic)} · vraag ${s.q + 1}/${s.perRound}</div>
+          <div class="question">${esc(s.question)}</div>
+          <form id="ansForm" class="card">
+            <input id="ans" maxlength="120" autocomplete="off" autocapitalize="sentences" placeholder="Jullie antwoord" value="${esc(me.currentAnswer || "")}" />
+            <button class="full" type="submit">Versturen</button>
+            <div id="sent" class="sent"></div>
+          </form>`;
+        const input = $("#ans");
+        input.focus();
+        $("#ansForm").onsubmit = (e) => {
+          e.preventDefault();
+          const text = input.value.trim();
+          if (!text) return;
+          send({ type: "answer", text, round: s.round, q: s.q });
+          input.blur();
+        };
+        updateQuestionStatus(me);
+        return;
+      }
+
+      renderedKey = null;
+
+      if (s.phase === "lobby") {
+        const others = s.teams.filter((t) => t.id !== s.you).map((t) => esc(t.name));
+        app.innerHTML = `${top}
+          <div class="card center">
+            <div class="big">Je doet mee als<br><span style="color:var(--team)">${esc(me.name)}</span></div>
+            <p class="muted">${others.length ? `Tegenstander: <b>${others.join(", ")}</b>` : "Wachten op een tegenstander…"}</p>
+            <p class="muted">${s.totalRounds} rondes van ${s.perRound} vragen. Typ je antwoord op je telefoon; aan het eind van elke ronde kijk je zelf na.</p>
+          </div>
+          <div class="sticky"><button class="full" onclick="act('start')">Start de quiz ▶</button></div>
+          <button class="ghost full" onclick="act('leave'); localStorage.removeItem('${tokenKey(s.code)}'); setTimeout(() => location.reload(), 300)">Verlaat room</button>`;
+      }
+
+      else if (s.phase === "review") {
+        const done = me.reviewDone;
+        const items = s.review.map((item, qi) => {
+          const m = me.marks[qi];
+          return `<div class="ritem ${m === true ? "yes" : m === false ? "no" : ""}">
+            <div class="rq">${qi + 1}. ${esc(item.q)}</div>
+            <div class="mine">Jullie: <b>${me.answers[qi] ? esc(me.answers[qi]) : "<i class='muted'>geen antwoord</i>"}</b></div>
+            <div class="right">Juist: <b>${esc(item.a)}</b></div>
+            ${done ? "" : `<div class="btns">
+              <button class="g ${m === true ? "on" : ""}" onclick="act('mark',{q:${qi},correct:true})">✓ Goed</button>
+              <button class="f ${m === false ? "on" : ""}" onclick="act('mark',{q:${qi},correct:false})">✗ Fout</button>
+            </div>`}
+          </div>`;
+        }).join("");
+        const marked = me.marks.filter((m) => m != null).length;
+        const good = me.marks.filter((m) => m === true).length;
+        const others = s.teams.filter((t) => t.id !== s.you);
+        const waiting = others.filter((t) => !t.reviewDone).map((t) => esc(t.name));
+        const scrollY = window.scrollY;
+        app.innerHTML = `${top}
+          <div class="meta">Ronde ${s.round + 1} · ${esc(s.topic)}</div>
+          <h1>Nakijken</h1>
+          <p class="muted">Wees eerlijk 😉 Geef per vraag aan of jullie antwoord goed of fout was.</p>
+          ${items}
+          <div class="sticky">${done
+            ? `<div class="card center">✓ Ingeleverd: ${good} goed. ${waiting.length ? `Wachten op ${waiting.join(", ")}…` : ""}
+                 <br><button class="ghost" style="margin-top:8px" onclick="act('reviewEdit')">Toch aanpassen</button></div>`
+            : `<button class="full" ${marked < s.perRound ? "disabled" : ""} onclick="act('reviewDone')">${marked < s.perRound ? `Nog ${s.perRound - marked} na te kijken` : `Klaar: ${good} goed ✓`}</button>`}
+          </div>`;
+        window.scrollTo(0, scrollY);
+      }
+
+      else if (s.phase === "scores" || s.phase === "end") {
+        const lines = [...s.teams].sort((a, b) => b.score - a.score).map((t) => {
+          const i = s.teams.indexOf(t);
+          return `<div class="scoreline team-${i % 2}"><span class="n">${esc(t.name)}</span><span>${s.phase === "scores" ? `<span class="good">+${t.lastRoundScore}</span> · ` : ""}<b>${t.score}</b></span></div>`;
+        }).join("");
+        let head;
+        if (s.phase === "scores") head = `<div class="meta">Na ronde ${s.round + 1} van ${s.totalRounds}</div><h1>Tussenstand</h1>`;
+        else {
+          const top = Math.max(...s.teams.map((t) => t.score));
+          const winners = s.teams.filter((t) => t.score === top);
+          head = `<h1>${winners.length > 1 ? "Gelijkspel!" : winners[0].id === s.you ? "🏆 Jullie winnen!" : `${esc(winners[0].name)} wint`}</h1><div class="meta">Eindstand</div>`;
+        }
+        app.innerHTML = `${top}${head}<div class="card">${lines}</div>
+          ${s.phase === "scores"
+            ? `<div class="sticky"><button class="full" onclick="act('next')">${s.nextTopic ? `Volgende ronde: ${esc(s.nextTopic)} ▶` : "Naar de eindstand ▶"}</button></div>`
+            : `<p class="muted center">Bedankt voor het spelen! Nog een keer? Start opnieuw vanaf de tv.</p>`}`;
+      }
+    }
+
+    function updateQuestionStatus(me) {
+      const el = $("#sent");
+      if (!el) return;
+      const others = state.teams.filter((t) => t.id !== state.you);
+      const othersTxt = others.map((t) => `${esc(t.name)} ${t.answered ? "✓" : "denkt na…"}`).join(" · ");
+      el.innerHTML = me.currentAnswer
+        ? `✓ Verstuurd: <b>${esc(me.currentAnswer)}</b><br><span class="muted">Je kunt het nog aanpassen. ${othersTxt}</span>`
+        : `<span class="muted">${othersTxt}</span>`;
+    }
+
+    // ---------------------------------------------------- opstarten
+    (async () => {
+      const c = new URLSearchParams(location.search).get("code") || localStorage.getItem("lastCode");
+      if (c && localStorage.getItem(tokenKey(c)) && (await roomExists(c))) start(c);
+      else showJoin();
+    })();
+  </script>
+</body>
+</html>
