@@ -10,8 +10,11 @@
     #app { height: 100vh; display: flex; flex-direction: column; padding: 2.5vh 3vw; }
     header { display: flex; justify-content: space-between; align-items: center; font-size: 1.4rem; color: var(--muted); }
     header .brand { color: var(--gold); font-weight: 800; letter-spacing: 0.05em; }
-    header .code { background: var(--card); border-radius: var(--radius); padding: 0.3em 0.8em; }
-    header .code b { color: var(--text); letter-spacing: 0.15em; }
+    header .code { font-size: 1rem; color: var(--muted); opacity: 0.5; letter-spacing: 0.15em; min-width: 8vw; text-align: right; }
+    header .brand { min-width: 8vw; }
+    .scorebar { display: flex; gap: 1.5vw; }
+    .sb { display: flex; align-items: center; gap: 0.6em; padding: 0.25em 1em; border-radius: 999px; background: var(--card); border: 2px solid var(--team); font-size: 1.5rem; font-weight: 700; }
+    .sb b { color: var(--team); font-size: 1.9rem; font-weight: 900; }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
     footer { display: flex; justify-content: space-between; align-items: center; gap: 2vw; font-size: 1.3rem; }
     button { font-size: 1.5rem; }
@@ -68,6 +71,7 @@
   <div id="app">
     <header>
       <div class="brand">🍺 PUBQUIZ</div>
+      <div id="scorebar" class="scorebar"></div>
       <div id="hdr" class="code"></div>
     </header>
     <main id="main"></main>
@@ -114,7 +118,9 @@
     function render() {
       const s = state;
       clearInterval(countdownTimer);
-      $("#hdr").innerHTML = `Ga naar <b>${esc(HOST)}</b> · code <b>${esc(s.code)}</b>`;
+      $("#hdr").textContent = s.phase === "lobby" ? "" : s.code;
+      $("#scorebar").innerHTML = s.phase === "lobby" ? "" : s.teams.map((t, i) =>
+        `<div class="sb ${teamClass(i)}">${esc(t.name)} <b>${t.score}</b></div>`).join("");
       const main = $("#main"), footer = $("#footer");
       let focus = null;
 
