@@ -10,6 +10,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -20,9 +23,14 @@ jobs:
     outputs:
       games: ${{ steps.pick.outputs.games }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # Deze repo gebruikt het SHA-256 git-formaat; actions/checkout kan daar niet mee overweg,
+      # gewone git clone wel.
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git checkout --quiet "${{ github.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,7 +67,12 @@ jobs:
         game: ${{ fromJson(needs.plan.outputs.games) }}
     name: deploy ${{ matrix.game }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 50 "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
+          git checkout --quiet "${{ github.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
