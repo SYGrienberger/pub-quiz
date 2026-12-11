@@ -7,7 +7,7 @@ Elke map in `games/` is een eigen spel. Het draait als eigen Cloudflare Worker o
 | `games/games` | https://games.grienberger.net | Overzicht van alle games, met foto's |
 | `games/pubquiz` | https://pubquiz.grienberger.net | Pubquiz voor op de tv met telefoons (zie hieronder) |
 | `games/prik` | https://prik.grienberger.net | Prik Nederland: plekken zoeken op de satellietkaart (overgenomen uit de repo Prik-nederland) |
-| `games/regex` | https://regex.grienberger.net | Nog leeg: placeholderpagina |
+| `games/regex` | https://regex.grienberger.net | Regex Express: leer reguliere expressies met treinen (React + Vite) |
 
 ## Een nieuwe game toevoegen
 
@@ -25,6 +25,12 @@ Regels (gecontroleerd door `npm run check`):
 - Heeft een game een `scripts/check.js`, dan draait die mee in de check (bij pubquiz: 10 × 10 vragen).
 
 Een map die met `_` of `.` begint, wordt overgeslagen.
+
+### Een game met React (of een andere build)
+
+Zet een `"build": { "command": "…" }` in de `wrangler.jsonc` van de game; wrangler draait dat vóór elke deploy, vanuit de root van de repo. `games/regex` doet dit met Vite: `npx vite build --config games/regex/vite.config.js` bouwt naar `games/regex/dist/`, en `"assets": { "directory": "./dist" }` deployt dat. React en Vite staan in de `package.json` in de root, dus `npm install` is genoeg.
+
+Snel ontwikkelen met live herladen: `npx vite --config games/regex/vite.config.js`.
 
 ### Op het overzicht (games.grienberger.net)
 

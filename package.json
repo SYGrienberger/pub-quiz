@@ -10,6 +10,10 @@
     "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^5.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^7.3.8",
     "wrangler": "^4.0.0"
   }
 }

@@ -4,3 +4,4 @@ node_modules/
 # gegenereerd door scripts/build-hub.mjs
 games/games/public/games.json
 games/games/public/photos/
+games/*/dist/

@@ -3,8 +3,9 @@
   // Moet gelijk zijn aan de mapnaam: de game komt op regex.grienberger.net
   "name": "regex",
   "compatibility_date": "2025-11-01",
-  "assets": { "directory": "./public" },
-  // Wil je server-code? Voeg "main": "src/index.js" toe (zie games/pubquiz).
+  // React + Vite: wrangler bouwt eerst (vanuit de root van de repo) en deployt dan dist/.
+  "build": { "command": "npx vite build --config games/regex/vite.config.js" },
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
   "routes": [{ "pattern": "regex.grienberger.net", "custom_domain": true }],
   "observability": { "enabled": true }
 }

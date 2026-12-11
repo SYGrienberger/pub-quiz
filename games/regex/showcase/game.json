@@ -1,7 +1,13 @@
 {
-  "title": "regex",
-  "emoji": "🧩",
-  "tagline": "Binnenkort te spelen.",
+  "title": "Regex Express",
+  "emoji": "🚂",
+  "tagline": "Leer reguliere expressies door treinen te bouwen: elke wagon pakt een stukje tekst. 26 levels en een speeltuin.",
   "order": 3,
-  "soon": true
+  "photos": [
+    { "file": "3-postcode.jpg", "caption": "Je regex als spoorlijn: elke wagon laat zien welke letters hij pakt" },
+    { "file": "2-fout.jpg", "caption": "Meteen zien welke woorden nog fout gaan, en waarom" },
+    { "file": "4-trein-rijdt.jpg", "caption": "Laat de trein rijden: stap voor stap door wissels en lussen" },
+    { "file": "1-levels.jpg", "caption": "26 levels, van losse letters tot vooruitkijken" },
+    { "file": "5-telefoon.jpg", "caption": "Ook te spelen op je telefoon" }
+  ]
 }
