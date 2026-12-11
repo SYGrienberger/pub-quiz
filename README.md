@@ -5,6 +5,7 @@ Elke map in `games/` is een eigen spel. Het draait als eigen Cloudflare Worker o
 | Map | Adres | Wat |
 |---|---|---|
 | `games/games` | https://games.grienberger.net | Overzicht van alle games, met foto's |
+| `games/account` | https://account.grienberger.net | Accounts: voortgang van alle games op al je apparaten (niet op het overzicht) |
 | `games/pubquiz` | https://pubquiz.grienberger.net | Pubquiz voor op de tv met telefoons (zie hieronder) |
 | `games/prik` | https://prik.grienberger.net | Prik Nederland: plekken zoeken op de satellietkaart (overgenomen uit de repo Prik-nederland) |
 | `games/regex` | https://regex.grienberger.net | Regex Express: leer reguliere expressies met treinen (React + Vite) |
@@ -25,6 +26,26 @@ Regels (gecontroleerd door `npm run check`):
 - Heeft een game een `scripts/check.js`, dan draait die mee in de check (bij pubquiz: 10 × 10 vragen).
 
 Een map die met `_` of `.` begint, wordt overgeslagen.
+
+### Voortgang bewaren met een account
+
+Elke game kan de gedeelde accountservice gebruiken (`games/account`, zelfde idee als Geefleoneensnack):
+spelers krijgen vanzelf een account, zonder inloggen. Hun code (bijv. `3f9a1c22b0.9d4e…`) kopiëren ze naar een
+ander apparaat om daar verder te spelen. Het account zit in een cookie op `.grienberger.net`, dus het geldt meteen voor alle games.
+
+```html
+<script async src="https://account.grienberger.net/sdk.js"></script>
+<script>
+  addEventListener("ggaccount:ready", () => GGAccount.init({
+    game: "mijnspel",
+    snapshot: () => voortgang,                       // alles wat bewaard moet worden (JSON)
+    merge: (server) => voegSamen(voortgang, server), // nooit iets kwijtraken: neem van beide het beste
+  }));
+  // na elke wijziging: GGAccount.changed();   knop voor de code: GGAccount.open();
+</script>
+```
+
+Zie `games/account/public/sdk.js` voor de details, en Prik en Regex Express als voorbeeld.
 
 ### Een game met React (of een andere build)
 

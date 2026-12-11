@@ -289,8 +289,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sign-yellow);ou
       <button class="linkbtn" id="h-fixclear">Correcties wissen</button>
     </div>
     <div class="acct" id="acct" hidden>
-      <button class="btn alt" id="acctbtn">👤 Inloggen</button>
-      <span id="acctinfo">Log in om je voortgang op te slaan en op elk apparaat verder te spelen.</span>
+      <button class="btn alt" id="acctbtn">💾 Verder spelen op een ander apparaat</button>
+      <span id="acctinfo"></span>
     </div>
     <p class="savednote">Je voortgang wordt automatisch op dit apparaat bewaard, ook als je de pagina sluit.</p>
     <button class="linkbtn" id="transferbtn">Voortgang overzetten naar een ander apparaat</button>
@@ -1433,7 +1433,7 @@ function accountMerge(o){
       fixes={...obj(o.f)};if(o.o)opts=Object.assign(opts,o.o);
       localStorage.setItem('prik-acct-rt',ort);store.del('prik-game');store.del('prik-speed');
     }else{
-      if(!T){lad.cur=Math.max(lad.cur,b.cur);lad.champ=lad.champ||b.champ;} // nog nooit gesynchroniseerd: hoogste telt
+      if(!localStorage.getItem('prik-acct-synced')){lad.cur=Math.max(lad.cur,b.cur);lad.champ=lad.champ||b.champ;} // eerste keer samenvoegen: hoogste telt
       else if(ot>T){lad.cur=b.cur;lad.champ=b.champ;}
       lad.max=Math.max(lad.max,b.max,lad.cur);
       for(const k in b.best)lad.best[k]=Math.max(lad.best[k]||0,b.best[k]);
@@ -1450,7 +1450,7 @@ function accountMerge(o){
     lad=migrate(lad);saveLad();store.set('prik-opts',opts);store.set('prik-speedbest',speedBest);
     store.set('prik-gezien',gezien);store.set('prik-vink',vink);store.set('prik-snapniet',snapniet);rivSave();
     store.set('prik-fixes',fixes);POOL.forEach(p=>{if(fixes[p.n])p.c=fixes[p.n];});updateFixes();
-    localStorage.setItem('prik-acct-t',Math.max(T,ot));
+    localStorage.setItem('prik-acct-t',Math.max(T,ot));localStorage.setItem('prik-acct-synced','1');
   }finally{acctMerging=false;}
   if(!$('home').hidden){selLevel=null;showHome();}
   return accountSnapshot();
@@ -1458,13 +1458,14 @@ function accountMerge(o){
 function accountInit(){
   const A=window.GGAccount;if(!A)return;
   A.init({game:'prik',snapshot:accountSnapshot,merge:accountMerge,badge:false});
-  $('acct').hidden=false;$('acctbtn').onclick=()=>A.open();
+  // het account vervangt de oude overzet-code (die blijft als reserve als account.grienberger.net niet laadt)
+  $('acct').hidden=false;$('transferbtn').hidden=true;$('transfer').hidden=true;
+  $('acctbtn').onclick=()=>A.open();
   A.onStatus(st=>{
-    $('acctbtn').textContent=st.name?'👤 '+st.name:'👤 Inloggen';
-    $('acctinfo').textContent=st.checking?'':st.name
-      ?(st.error||(st.syncing?'Bezig met opslaan…':'Je voortgang wordt opgeslagen in je account.'))
-      :'Log in om je voortgang op te slaan en op elk apparaat verder te spelen.';
-  });
+    // Nieuw of ander account op dit apparaat: de eerste keer samenvoegen telt het hoogste level.
+    if(st.code&&st.code!==localStorage.getItem('prik-acct-code')){localStorage.setItem('prik-acct-code',st.code);localStorage.removeItem('prik-acct-synced');}
+    if(st.lastSync)localStorage.setItem('prik-acct-synced','1');
+    $('acctinfo').textContent=st.checking?'':st.error?st.error:st.syncing?'Bezig met opslaan…':st.lastSync?'Je voortgang is online opgeslagen.':'';});
 }
 if(window.GGAccount)accountInit();else addEventListener('ggaccount:ready',accountInit,{once:true});
 

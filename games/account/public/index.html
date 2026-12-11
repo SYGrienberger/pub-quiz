@@ -30,48 +30,60 @@
   <main>
     <a href="https://games.grienberger.net" class="muted">← Alle games</a>
     <h1>👤 Account</h1>
-    <p class="muted">Eén account voor alle games op grienberger.net. Je voortgang wordt per game bewaard, zodat je op elk apparaat verder kunt spelen.</p>
+    <p class="muted">Je voortgang van alle games op grienberger.net wordt vanzelf bewaard. Met je code speel je verder op een ander apparaat.</p>
     <div id="app" class="card">Laden…</div>
   </main>
-  <script src="/sdk.js"></script>
   <script>
     const app = document.getElementById("app");
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const GAMES = { prik: "Prik Nederland", regex: "Regex Express", pubquiz: "Pubquiz" };
     const fmt = (t) => new Date(t).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" });
+    const post = (path, body) => fetch(path, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Dat lukte niet."); return d; });
+
+    const importForm = `<h3>Code van een ander apparaat</h3>
+      <form id="imp" class="row"><input name="code" placeholder="Plak hier je code" required autocomplete="off" spellcheck="false" style="flex:1;min-width:0;font-family:ui-monospace,monospace">
+      <button class="btn primary">Overzetten</button></form><p class="err" id="imperr"></p>`;
 
     async function show() {
       const me = await fetch("/api/me", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
-      if (!me.name) {
-        app.innerHTML = `<p>Je bent niet ingelogd.</p>
-          <div class="row"><button class="btn primary" onclick="GGAccount.open('register')">Nieuw account</button>
-          <button class="btn" onclick="GGAccount.open('login')">Inloggen</button></div>`;
-        return;
+      if (!me.id) {
+        app.innerHTML = `<p>Dit apparaat heeft nog geen account. Speel een game, dan krijg je er vanzelf een.</p>
+          <p class="muted">Speel je al op een ander apparaat? Plak hier de code van dat apparaat.</p>${importForm}`;
+      } else {
+        const games = Object.entries(me.games || {});
+        app.innerHTML = `
+          <h3 style="margin-top:0">Jouw code</h3>
+          <div class="row"><code id="code" style="flex:1;min-width:0;word-break:break-all;background:#1f2430;color:#f2b01e;padding:10px 12px;border-radius:10px;font-weight:700">${esc(me.code)}</code>
+          <button class="btn" id="copy">Kopiëren</button></div>
+          <p class="muted" style="font-size:.9rem">Plak deze code op een ander apparaat om daar verder te spelen. Deel hem met niemand: wie de code heeft, speelt als jou.</p>
+          <h3>Opgeslagen voortgang</h3>
+          ${games.length ? `<ul>${games.map(([g, v]) => `<li><a href="https://${esc(g)}.grienberger.net">${esc(GAMES[g] || g)}</a><span class="muted">${fmt(v.updated)}</span></li>`).join("")}</ul>`
+            : `<p class="muted">Nog niets. Speel een game, dan verschijnt hij hier.</p>`}
+          ${importForm}
+          <details style="margin-top:20px"><summary>Ontkoppelen of verwijderen</summary>
+            <p><b>Ontkoppelen</b>: dit apparaat vergeet je account. Je account blijft bestaan; met je code kom je er weer in. Kopieer je code dus eerst!</p>
+            <button class="btn" id="forget">Dit apparaat ontkoppelen</button>
+            <p style="margin-top:16px"><b>Verwijderen</b>: je account en alle opgeslagen voortgang zijn dan weg. De voortgang in je browser blijft staan.</p>
+            <button class="btn danger" id="del">Account verwijderen</button>
+          </details>`;
+        document.getElementById("copy").onclick = async (e) => {
+          try { await navigator.clipboard.writeText(me.code); e.target.textContent = "Gekopieerd ✓"; }
+          catch { getSelection().selectAllChildren(document.getElementById("code")); }
+        };
+        document.getElementById("forget").onclick = async () => { await post("/api/forget"); show(); };
+        document.getElementById("del").onclick = async () => {
+          if (!confirm("Weet je het zeker? Je account en alle opgeslagen voortgang worden verwijderd.")) return;
+          await post("/api/delete"); app.innerHTML = "<p>Je account is verwijderd.</p>";
+        };
       }
-      const games = Object.entries(me.games || {});
-      app.innerHTML = `
-        <h2 style="margin:0 0 4px">${esc(me.name)}</h2>
-        <p class="muted" style="margin-top:0">Account sinds ${fmt(me.created)}</p>
-        <h3>Opgeslagen voortgang</h3>
-        ${games.length ? `<ul>${games.map(([g, v]) => `<li><a href="https://${esc(g)}.grienberger.net">${esc(GAMES[g] || g)}</a><span class="muted">${fmt(v.updated)}</span></li>`).join("")}</ul>`
-          : `<p class="muted">Nog niets. Speel een game terwijl je bent ingelogd, dan verschijnt hij hier.</p>`}
-        <div class="row" style="margin-top:16px"><button class="btn" id="out">Uitloggen</button></div>
-        <details style="margin-top:20px"><summary>Account verwijderen</summary>
-          <p>Dit verwijdert je account en alle opgeslagen voortgang. De voortgang in je browser blijft staan.</p>
-          <form id="del" class="row"><input name="code" placeholder="je code, bijv. MOLEN-4821" required autocomplete="current-password">
-          <button class="btn danger">Verwijder mijn account</button></form><p class="err" id="delerr"></p>
-        </details>`;
-      document.getElementById("out").onclick = () => GGAccount.logout().then(show);
-      document.getElementById("del").onsubmit = async (e) => {
+      document.getElementById("imp").onsubmit = async (e) => {
         e.preventDefault();
-        const code = new FormData(e.target).get("code");
-        const r = await fetch("/api/delete", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
-        if (r.ok) { await GGAccount.logout(); app.innerHTML = "<p>Je account is verwijderd.</p>"; }
-        else document.getElementById("delerr").textContent = (await r.json().catch(() => ({}))).error || "Dat lukte niet.";
+        try { await post("/api/import", { code: new FormData(e.target).get("code") }); show(); }
+        catch (ex) { document.getElementById("imperr").textContent = ex.message; }
       };
     }
-    let shownFor;
-    GGAccount.onStatus((s) => { if (!s.checking && s.name !== shownFor) { shownFor = s.name; show(); } });
+    show();
   </script>
 </body>
 </html>

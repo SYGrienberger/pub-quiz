@@ -55,14 +55,16 @@ function useAccount() {
 function AccountButton() {
   const st = useAccount();
   if (!st) return null;
-  const cls = st.name ? (st.error ? "err" : st.syncing ? "sync" : "in") : "";
-  const tip = st.name ? (st.error || (st.syncing ? "Bezig met opslaan…" : "Je voortgang wordt opgeslagen in je account")) : "Log in om je voortgang op elk apparaat te bewaren";
+  const cls = st.error ? "err" : st.syncing || st.checking ? "sync" : st.id ? "in" : "";
+  const tip = st.error || (st.syncing ? "Bezig met opslaan…" : st.lastSync ? "Je voortgang is online opgeslagen" : "Je voortgang wordt opgeslagen")
+    + ". Klik voor je code om op een ander apparaat verder te spelen.";
   return (
     <button className={`acct ${cls}`} onClick={() => window.GGAccount.open()} title={tip}>
-      <span className="dot" aria-hidden="true" />👤 {st.checking ? "…" : st.name || "Inloggen"}
+      <span className="dot" aria-hidden="true" />💾<span className="acct-label"> Voortgang</span>
     </button>
   );
 }
+
 const unlocked = (progress, n) => n === 1 || progress.best[n - 1] != null || progress.best[n] != null;
 
 // ------------------------------------------------------------------ routing via #
@@ -148,7 +150,7 @@ function MapScreen({ progress }) {
           </div>
         </section>
       ))}
-      <footer className="foot">Je voortgang wordt bewaard in deze browser. Log in (rechtsboven) om hem op al je apparaten te hebben.</footer>
+      <footer className="foot">Je voortgang wordt vanzelf opgeslagen. Via 💾 Voortgang (rechtsboven) speel je verder op een ander apparaat.</footer>
     </div>
   );
 }

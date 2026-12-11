@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; }
 .logo { text-decoration: none; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
 .logo b { color: var(--brand); }
 .loco { display: inline-block; transform: scaleX(-1); }
-.total { font-weight: 700; color: var(--gold); background: var(--paper); border: 2px solid var(--line); padding: .25em .8em; border-radius: 999px; }
+.total { white-space: nowrap; font-weight: 700; color: var(--gold); background: var(--paper); border: 2px solid var(--line); padding: .25em .8em; border-radius: 999px; }
 .top-right { display: flex; align-items: center; gap: 12px; }
 .acct {
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 2px solid var(--line); background: var(--paper);
@@ -232,6 +232,11 @@ a.tile:hover { transform: translateY(-2px); border-color: var(--ink); }
 .textarea textarea { font: 600 1.02rem/1.6 var(--mono); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: var(--paper); color: var(--ink); resize: vertical; }
 .chip.neutral { opacity: .7; }
 
+@media (max-width: 480px) {
+  .acct-label { display: none; }
+  .logo { font-size: 1.1rem; }
+  .top-right { gap: 8px; }
+}
 @media (max-width: 700px) {
   .words, .play-grid { grid-template-columns: 1fr; }
   .par { margin-left: 0; justify-items: start; }
