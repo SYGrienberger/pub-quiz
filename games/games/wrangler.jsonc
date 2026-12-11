@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Het overzicht van alle games, op games.grienberger.net
+  "name": "games",
+  "compatibility_date": "2025-11-01",
+  // Bouwt public/games.json en public/photos/ uit games/*/showcase/ (zie scripts/build-hub.mjs).
+  // Draait vanzelf bij wrangler deploy en wrangler dev (start die vanuit de root van de repo).
+  "build": { "command": "node scripts/build-hub.mjs" },
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "games.grienberger.net", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

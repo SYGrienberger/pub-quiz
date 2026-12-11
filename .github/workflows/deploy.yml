@@ -3,6 +3,7 @@ name: Deploy games naar Cloudflare
 # Elke map in games/ is een eigen Worker op <map>.grienberger.net.
 # Bij een push naar main worden alleen de games gedeployed die veranderd zijn.
 # Verandert er iets gedeelds (scripts/, package.json, deze workflow), dan gaan ze allemaal.
+# Verandert er een game, dan gaat het overzicht (games/games → games.grienberger.net) ook mee.
 # Handmatig starten (Run workflow) deployt alles.
 
 on:
@@ -50,6 +51,8 @@ jobs:
             else
               games=""
               for g in $all; do echo "$changed" | grep -q "^games/$g/" && games="$games $g"; done
+              # Het overzicht (games.grienberger.net) toont alle games: verandert er een, dan ook het overzicht.
+              if [ -n "$games" ] && ! echo " $games " | grep -q " games "; then games="$games games"; fi
             fi
           fi
           json=$(printf '%s\n' $games | jq -R . | jq -sc 'map(select(length>0))')

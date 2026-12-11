@@ -46,4 +46,15 @@ fs.writeFileSync(path.join(dir, "public", "index.html"), `<!doctype html>
 </body>
 </html>
 `);
+fs.mkdirSync(path.join(dir, "showcase"));
+fs.writeFileSync(path.join(dir, "showcase", "game.json"), `{
+  // Hoe deze game op games.${DOMAIN} staat. Zet foto's (jpg/png/webp) in deze map
+  // en noem ze hieronder in "photos" met een onderschrift (niet genoemde foto's komen er achteraan bij).
+  "title": "${name}",
+  "emoji": "🎲",
+  "tagline": "Binnenkort te spelen.",
+  "soon": true,
+  "photos": []
+}
+`);
 console.log(`games/${name} aangemaakt. Push naar main en hij komt op https://${name}.${DOMAIN}`);

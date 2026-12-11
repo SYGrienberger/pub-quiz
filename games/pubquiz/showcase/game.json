@@ -1,0 +1,16 @@
+{
+  // Hoe de pubquiz op games.grienberger.net staat.
+  "title": "Pubquiz",
+  "emoji": "🍺",
+  "tagline": "100 vragen, 10 rondes, twee teams. De tv is het quizbord, je telefoon de antwoordkaart.",
+  "order": 1,
+  "photos": [
+    { "file": "tv-lobby.jpg", "caption": "De tv toont een roomcode; teams doen mee met hun telefoon" },
+    { "file": "tv-question.jpg", "caption": "Elke vraag groot in beeld, met de stand er constant boven" },
+    { "file": "phone-answer.jpg", "caption": "Antwoord intypen op je telefoon" },
+    { "file": "tv-review.jpg", "caption": "Na elke ronde: de juiste antwoorden met uitleg" },
+    { "file": "phone-review.jpg", "caption": "Teams kijken zelf na: goed of fout" },
+    { "file": "tv-scores.jpg", "caption": "De tussenstand na elke ronde" },
+    { "file": "phone-join.jpg", "caption": "Meedoen: code invullen en een teamnaam kiezen" }
+  ]
+}

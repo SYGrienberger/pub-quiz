@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Games · grienberger.net</title>
+  <meta name="description" content="De spellen van grienberger.net" />
+  <style>
+    :root {
+      --bg: #12131f; --bg2: #1c1e33; --card: #22254a; --line: #3a3e6b;
+      --text: #f4f1e8; --muted: #a7a8c4; --gold: #f6c453; --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: radial-gradient(ellipse at top, #26285199 0%, var(--bg) 55%) fixed, var(--bg);
+      color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+    header { padding: 72px 0 40px; text-align: center; }
+    header .kicker { color: var(--gold); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: .85rem; }
+    header h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 1.05; margin: .25em 0 .3em; letter-spacing: -.02em; }
+    header p { color: var(--muted); font-size: 1.15rem; margin: 0 auto; max-width: 34em; }
+
+    nav.chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
+    nav.chips a {
+      text-decoration: none; padding: .45em 1em; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--bg2); color: var(--text); font-weight: 600;
+    }
+    nav.chips a:hover { border-color: var(--gold); }
+
+    .game {
+      background: linear-gradient(180deg, var(--card), var(--bg2));
+      border: 1px solid var(--line); border-radius: 28px; padding: 32px; margin: 0 0 36px;
+      scroll-margin-top: 24px;
+    }
+    .game-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-bottom: 24px; }
+    .game-head .emoji { font-size: 3rem; line-height: 1; }
+    .game-head .txt { flex: 1 1 320px; }
+    .game-head h2 { margin: 0; font-size: 2rem; letter-spacing: -.01em; }
+    .game-head .tag { margin: .2em 0 0; color: var(--muted); font-size: 1.05rem; }
+    .game-head .url { color: var(--muted); font-size: .9rem; opacity: .8; }
+    .play {
+      display: inline-block; text-decoration: none; background: var(--gold); color: #1a1400;
+      font-weight: 800; padding: .8em 1.4em; border-radius: 14px; white-space: nowrap;
+    }
+    .play:hover { filter: brightness(1.08); }
+    .play.soon { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 600; }
+    .play:focus-visible, .shot:focus-visible, nav.chips a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+    /* foto's: één grote, de rest in een rij die je kunt scrollen */
+    .gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .shot {
+      position: relative; display: block; padding: 0; border: 0; border-radius: 14px; overflow: hidden;
+      background: #0c0d16; cursor: zoom-in; color: inherit; font: inherit; text-align: left;
+      box-shadow: 0 10px 30px #0006;
+    }
+    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+    .shot:hover img { transform: scale(1.03); }
+    .shot figcaption {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 14px 10px; font-size: .9rem;
+      background: linear-gradient(transparent, #000c); color: #fff;
+    }
+    .hero { aspect-ratio: 16 / 9; }
+    .hero.solo { aspect-ratio: 21 / 9; }
+    .strip .shot figcaption { display: none; } /* onderschrift zie je in de grote weergave */
+    .strip { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+    .strip .shot { flex: 0 0 auto; height: 230px; scroll-snap-align: start; }
+    .strip .shot img { width: auto; }
+    .strip::-webkit-scrollbar { height: 8px; }
+    .strip::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+    .nophotos { color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; padding: 40px; text-align: center; }
+
+    footer { color: var(--muted); text-align: center; padding: 20px 0 60px; font-size: .9rem; }
+
+    /* lightbox */
+    dialog#lb { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; color: #fff; }
+    dialog#lb::backdrop { background: #05060cdd; backdrop-filter: blur(4px); }
+    #lb figure { margin: 0; display: grid; justify-items: center; gap: 12px; }
+    #lb img { max-width: 92vw; max-height: 82vh; border-radius: 12px; display: block; }
+    #lb figcaption { color: #ddd; text-align: center; }
+    #lb .nav {
+      position: fixed; top: 50%; transform: translateY(-50%); background: #0008; color: #fff; border: 0;
+      width: 52px; height: 52px; border-radius: 50%; font-size: 1.6rem; cursor: pointer;
+    }
+    #lb .prev { left: 2vw; } #lb .next { right: 2vw; }
+    #lb .close { position: fixed; top: 2vh; right: 2vw; background: #0008; color: #fff; border: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 1.3rem; cursor: pointer; }
+
+    @media (max-width: 640px) {
+      header { padding-top: 48px; }
+      .game { padding: 20px; border-radius: 22px; }
+      .strip .shot { height: 180px; }
+      .play { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="kicker">grienberger.net</div>
+      <h1>Games 🎲</h1>
+      <p>Spellen om samen te spelen: op de bank, aan tafel of in de kroeg.</p>
+      <nav class="chips" id="chips"></nav>
+    </header>
+    <main id="games"><p class="nophotos">Laden…</p></main>
+    <footer>Nieuwe game? Maak een map in <code>games/</code> en push naar main.</footer>
+  </div>
+
+  <dialog id="lb" aria-label="Foto">
+    <button class="close" aria-label="Sluiten" onclick="lb.close()">✕</button>
+    <button class="nav prev" aria-label="Vorige" onclick="step(-1)">‹</button>
+    <figure><img id="lbImg" alt="" /><figcaption id="lbCap"></figcaption></figure>
+    <button class="nav next" aria-label="Volgende" onclick="step(1)">›</button>
+  </dialog>
+
+  <script>
+    // Alles komt uit /games.json, gebouwd uit games/*/showcase/ (scripts/build-hub.mjs).
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const lb = document.getElementById("lb");
+    let album = [], at = 0;
+
+    function shot(p, gi, pi, cls) {
+      return `<button class="shot ${cls}" data-g="${gi}" data-p="${pi}" aria-label="${esc(p.caption || "Foto")} (vergroten)">
+        <img src="${esc(p.src)}" alt="${esc(p.caption)}" loading="${gi === 0 && pi === 0 ? "eager" : "lazy"}" />
+        ${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}
+      </button>`;
+    }
+
+    function render(games) {
+      document.getElementById("chips").innerHTML = games
+        .map((g) => `<a href="#${esc(g.name)}">${esc(g.emoji)} ${esc(g.title)}</a>`).join("");
+      document.getElementById("games").innerHTML = games.map((g, gi) => {
+        const [first, ...rest] = g.photos;
+        const gallery = !first
+          ? `<div class="nophotos">Nog geen foto's</div>`
+          : `<div class="gallery">${shot(first, gi, 0, rest.length ? "hero" : "hero solo")}${rest.length ? `<div class="strip">${rest.map((p, i) => shot(p, gi, i + 1, "")).join("")}</div>` : ""}</div>`;
+        return `<section class="game" id="${esc(g.name)}">
+          <div class="game-head">
+            <div class="emoji" aria-hidden="true">${esc(g.emoji)}</div>
+            <div class="txt">
+              <h2>${esc(g.title)}</h2>
+              ${g.tagline ? `<p class="tag">${esc(g.tagline)}</p>` : ""}
+              <div class="url">${esc(g.url.replace("https://", ""))}</div>
+            </div>
+            <a class="play ${g.soon ? "soon" : ""}" href="${esc(g.url)}">${g.soon ? "Binnenkort" : "Spelen ▶"}</a>
+          </div>
+          ${gallery}
+        </section>`;
+      }).join("") || `<p class="nophotos">Nog geen games.</p>`;
+
+      document.querySelectorAll(".shot").forEach((b) => b.addEventListener("click", () => {
+        album = games[+b.dataset.g].photos; at = +b.dataset.p; show(); lb.showModal();
+      }));
+    }
+
+    function show() {
+      const p = album[at];
+      document.getElementById("lbImg").src = p.src;
+      document.getElementById("lbImg").alt = p.caption || "";
+      document.getElementById("lbCap").textContent = p.caption || "";
+      lb.querySelectorAll(".nav").forEach((n) => (n.hidden = album.length < 2));
+    }
+    function step(d) { at = (at + d + album.length) % album.length; show(); }
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+    document.addEventListener("keydown", (e) => {
+      if (!lb.open) return;
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    });
+
+    fetch("/games.json").then((r) => r.json()).then((d) => render(d.games))
+      .catch(() => (document.getElementById("games").innerHTML = `<p class="nophotos">Kon de games niet laden.</p>`));
+  </script>
+</body>
+</html>

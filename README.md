@@ -4,6 +4,7 @@ Elke map in `games/` is een eigen spel. Het draait als eigen Cloudflare Worker o
 
 | Map | Adres | Wat |
 |---|---|---|
+| `games/games` | https://games.grienberger.net | Overzicht van alle games, met foto's |
 | `games/pubquiz` | https://pubquiz.grienberger.net | Pubquiz voor op de tv met telefoons (zie hieronder) |
 | `games/regex` | https://regex.grienberger.net | Nog leeg: placeholderpagina |
 
@@ -24,6 +25,25 @@ Regels (gecontroleerd door `npm run check`):
 
 Een map die met `_` of `.` begint, wordt overgeslagen.
 
+### Op het overzicht (games.grienberger.net)
+
+Elke game verschijnt vanzelf op https://games.grienberger.net. Titel, tekst en foto's komen uit `games/<naam>/showcase/`:
+
+```jsonc
+// games/<naam>/showcase/game.json  (alles optioneel)
+{
+  "title": "Pubquiz",
+  "emoji": "🍺",
+  "tagline": "Eén zin over het spel",
+  "order": 1,          // volgorde op het overzicht (laag = eerst)
+  "soon": false,       // true: knop "Binnenkort" in plaats van "Spelen"
+  "hidden": false,     // true: niet op het overzicht
+  "photos": [{ "file": "tv-lobby.jpg", "caption": "Onderschrift" }]
+}
+```
+
+Zet de foto's (jpg, png, webp, gif) in dezelfde map. De eerste foto is de grote; foto's die niet in `"photos"` staan, komen er op alfabet achteraan bij. `scripts/build-hub.mjs` zet bij elke deploy alles om naar `games/games/public/games.json` en `photos/` (staan in `.gitignore`). Verandert er iets aan een game, dan deployt de workflow het overzicht ook opnieuw.
+
 ## Lokaal draaien
 
 ```bash
@@ -33,7 +53,7 @@ npm run dev -- pubquiz
 
 ## Deployen
 
-Elke push naar `main` deployt via GitHub Actions (`.github/workflows/deploy.yml`) alleen de games die veranderd zijn. Verandert er iets gedeelds (`scripts/`, `package.json`, de workflow), dan worden alle games gedeployed. Via *Actions → Run workflow* deploy je ook alles.
+Elke push naar `main` deployt via GitHub Actions (`.github/workflows/deploy.yml`) alleen de games die veranderd zijn. Het overzicht (`games`) gaat altijd mee als er een game verandert. Verandert er iets gedeelds (`scripts/`, `package.json`, de workflow), dan worden alle games gedeployed. Via *Actions → Run workflow* deploy je ook alles.
 
 Daarvoor zijn twee repository secrets nodig (*Settings → Secrets and variables → Actions*):
 
