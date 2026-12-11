@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Moet gelijk zijn aan de mapnaam: de game komt op nl-prikker.grienberger.net
+  "name": "nl-prikker",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": "./public" },
+  // Wil je server-code? Voeg "main": "src/index.js" toe (zie games/pubquiz).
+  "routes": [{ "pattern": "nl-prikker.grienberger.net", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

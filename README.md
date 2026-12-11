@@ -6,6 +6,7 @@ Elke map in `games/` is een eigen spel. Het draait als eigen Cloudflare Worker o
 |---|---|---|
 | `games/games` | https://games.grienberger.net | Overzicht van alle games, met foto's |
 | `games/pubquiz` | https://pubquiz.grienberger.net | Pubquiz voor op de tv met telefoons (zie hieronder) |
+| `games/nl-prikker` | https://nl-prikker.grienberger.net | Prik Nederland: plekken zoeken op de satellietkaart (overgenomen uit de repo Prik-nederland) |
 | `games/regex` | https://regex.grienberger.net | Nog leeg: placeholderpagina |
 
 ## Een nieuwe game toevoegen

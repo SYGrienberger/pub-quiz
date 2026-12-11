@@ -1,0 +1,10 @@
+{
+  "title": "Prik Nederland",
+  "emoji": "📍",
+  "tagline": "Zoek plekken op een satellietkaart zonder namen en grenzen. 30 levels, van toerist tot bosatlas.",
+  "order": 2,
+  "photos": [
+    { "file": "levels.jpg", "caption": "Kies je level: basis, expert of advanced" },
+    { "file": "levels-telefoon.jpg", "caption": "Ook te spelen op je telefoon" }
+  ]
+}
