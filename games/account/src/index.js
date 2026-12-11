@@ -20,7 +20,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const COOKIE = "gg_session";
 const YEAR = 60 * 60 * 24 * 365;
-const MAX_DATA = 200_000;          // bytes per game
+const MAX_DATA = 1_000_000;        // bytes per game (de pubquiz bewaart hele quizzen)
 const MAX_GAMES = 20;
 const GAME_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export const CODE_RE = /^([0-9a-f]{10})\.([0-9a-f]{32})$/;

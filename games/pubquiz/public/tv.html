@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pubquiz – TV</title>
   <link rel="stylesheet" href="/style.css" />
+  <script async src="https://account.grienberger.net/sdk.js"></script>
   <style>
     html, body { height: 100%; overflow: hidden; font-size: 1.15vw; }
     #app { height: 100vh; display: flex; flex-direction: column; padding: 2.5vh 3vw; }
@@ -15,7 +16,10 @@
     header .right { min-width: 8vw; display: flex; justify-content: flex-end; align-items: center; gap: 0.6em; }
     header .reset { font-size: 0.9rem; padding: 0.2em 0.55em; opacity: 0.35; }
     header .reset:hover, header .reset:focus { opacity: 1; }
-    .scorebar { display: flex; gap: 1.5vw; }
+    .scorebar { display: flex; gap: 1.5vw; flex-wrap: wrap; justify-content: center; }
+    .scorebar.many { gap: 0.6vw; }
+    .scorebar.many .sb { font-size: 1.1rem; padding: 0.15em 0.7em; }
+    .scorebar.many .sb b { font-size: 1.4rem; }
     .sb { display: flex; align-items: center; gap: 0.6em; padding: 0.25em 1em; border-radius: 999px; background: var(--card); border: 2px solid var(--team); font-size: 1.5rem; font-weight: 700; }
     .sb b { color: var(--team); font-size: 1.9rem; font-weight: 900; }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
@@ -27,7 +31,15 @@
     .lobby .join { font-size: 2rem; color: var(--muted); }
     .lobby .url { font-size: 2.6rem; color: var(--text); font-weight: 700; margin: 0.2em 0 0.6em; }
     .bigcode { font-size: 12rem; font-weight: 900; letter-spacing: 0.12em; color: var(--gold); line-height: 1; text-shadow: 0 0.05em 0.3em #f6c45340; }
-    .teams { display: flex; justify-content: center; gap: 3vw; margin-top: 5vh; }
+    .teams { display: flex; justify-content: center; flex-wrap: wrap; gap: 2vh 3vw; margin-top: 5vh; }
+    .teams.many { gap: 1.5vh 1.5vw; margin-top: 3vh; }
+    .teams.many .teamcard { min-width: 16vw; padding: 0.7em 1.2em; font-size: 1.8rem; }
+    .teams.many .teamcard.empty { font-size: 1.3rem; }
+    .bigcode.many { font-size: 9rem; }
+    .quizname { font-size: 1.3rem; }
+    .quizname b { color: var(--text); }
+    .quizname a { color: var(--gold); margin-left: 0.6em; }
+    .warnline { color: var(--bad); font-size: 1.1rem; margin-top: 0.3em; }
     .teamcard { min-width: 22vw; padding: 1.2em 2em; border-radius: var(--radius); background: var(--card); border: 3px solid var(--team, var(--line)); font-size: 2.4rem; font-weight: 800; }
     .teamcard.empty { border-style: dashed; color: var(--muted); font-weight: 400; font-size: 1.8rem; }
     .teamcard .x { font-size: 1rem; padding: 0.3em 0.7em; margin-left: 0.8em; vertical-align: middle; }
@@ -39,14 +51,14 @@
     .progress { display: flex; gap: 0.6vw; margin-top: 1vh; }
     .progress span { flex: 1; height: 0.8vh; background: var(--card); border-radius: 1vh; }
     .progress span.done { background: var(--gold); }
-    .status { display: flex; gap: 2vw; }
+    .status { display: flex; gap: 1vw; flex-wrap: wrap; }
     .pill { white-space: nowrap; padding: 0.6em 1.2em; border-radius: 999px; background: var(--card); border: 2px solid var(--team); font-size: 1.6rem; }
     .pill.ok { background: var(--team); color: #111; font-weight: 700; }
 
     /* review */
     .rtitle { font-size: 1.8rem; font-weight: 800; margin-bottom: 1vh; }
     .rtitle span { color: var(--gold); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 0.9vh 1.2vw; flex: 1; min-height: 0; }
+    .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); gap: 0.9vh 1.2vw; flex: 1; min-height: 0; }
     .rcard { background: var(--card); border-radius: var(--radius); padding: 0.6vh 0.9vw; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
     .rcard .rq { font-size: 0.8rem; color: var(--muted); line-height: 1.2; }
     .rcard .rq b { color: var(--gold); }
@@ -55,9 +67,17 @@
     .rcard .rt { display: flex; gap: 1vw; margin-top: 0.25em; font-size: 0.8rem; flex-wrap: wrap; }
     .rcard .rt > span { border-left: 4px solid var(--team); padding-left: 0.4em; }
     .mark { font-weight: 900; }
+    .grid.big .rcard { padding: 1vh 1.5vw; }
+    .grid.big .rcard .rq { font-size: 1.4rem; }
+    .grid.big .rcard .ra { font-size: 2.4rem; margin: 0.15em 0; }
+    .grid.big .rcard .re { font-size: 1.2rem; }
+    .grid.big .rcard .rt { font-size: 1.3rem; gap: 1.5vw; margin-top: 0.5em; }
 
     /* scores */
     .scores { display: flex; flex-direction: column; gap: 3vh; align-items: center; }
+    .scores.many { gap: 1.2vh; }
+    .scores.many .srow { font-size: 1.8rem; }
+    .scores.many .bar { height: 4vh; }
     .scores h1 { font-size: 3.4rem; margin: 0 0 2vh; }
     .srow { width: 70vw; display: grid; grid-template-columns: 18vw 1fr 8vw; align-items: center; gap: 2vw; font-size: 2.6rem; font-weight: 800; }
     .bar { height: 6vh; background: var(--card); border-radius: var(--radius); overflow: hidden; }
@@ -83,35 +103,78 @@
 
   <script type="module">
     import { connect, esc, $, roomExists } from "/common.js";
+    import { parseQuiz } from "/quizformat.js";
+    import { selectedId, getQuiz, describe, initAccount, onQuizzesChange, STANDARD_ID } from "/quizzes.js";
 
     const HOST = location.host;
     let conn = null;
     let state = null;
     let countdownTimer = null;
+    let sentRef = null;
+    let quizWarning = "";
 
-    function teamClass(i) { return `team-${i % 2}`; }
+    function teamClass(i) { return `team-${i % 6}`; }
+
+    // De quiz die op /maak gekozen is. Heeft hij nog fouten, dan spelen we de standaardquiz.
+    function chosenQuiz() {
+      quizWarning = "";
+      const id = selectedId();
+      if (id !== STANDARD_ID) {
+        const item = getQuiz(id);
+        if (item) {
+          const d = describe(item);
+          if (!d.errors.length) return { ref: `${item.id}:${item.updated}`, text: item.text };
+          quizWarning = `'${d.title}' heeft nog fouten, daarom speel je nu de standaardquiz.`;
+        }
+      }
+      return { ref: STANDARD_ID, text: null };
+    }
 
     async function createRoom() {
-      const res = await fetch("/api/rooms", { method: "POST" });
-      const { code } = await res.json();
-      return code;
+      const { ref, text } = chosenQuiz();
+      let res = await fetch("/api/rooms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref, text }) });
+      if (res.status === 400) res = await fetch("/api/rooms", { method: "POST" }); // quiz afgekeurd: standaardquiz
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Kon geen room maken");
+      return await res.json();
+    }
+
+    function loadRoom() {
+      try { const r = JSON.parse(localStorage.getItem("tvRoom2")); return r?.code && r?.tvKey ? r : null; } catch { return null; }
     }
 
     async function boot(forceNew = false) {
       if (conn) conn.close();
-      let code = forceNew ? null : localStorage.getItem("tvRoom");
-      if (code && !(await roomExists(code))) code = null;
-      if (!code) code = await createRoom();
-      localStorage.setItem("tvRoom", code);
-      conn = connect(code, "tv", {
-        onState: (s) => { state = s; render(); },
+      sentRef = null;
+      let room = forceNew ? null : loadRoom();
+      if (room && !(await roomExists(room.code))) room = null;
+      if (!room) room = await createRoom();
+      localStorage.setItem("tvRoom2", JSON.stringify(room));
+      conn = connect(room.code, "tv", {
+        onState: (s) => { state = s; if (!syncQuiz()) render(); },
+        onMessage: (m) => { if (m.type === "error") toast(m.text); },
         onStatus: (st) => {
           const b = $("#banner");
           if (st === "open") b.classList.add("hidden");
           else if (st === "gone") boot(true);
           else { b.textContent = "Verbinding kwijt, opnieuw verbinden…"; b.classList.remove("hidden"); }
         },
-      });
+      }, room.tvKey);
+    }
+
+    // Staat er in de lobby een andere quiz dan gekozen is? Dan sturen we de gekozen quiz naar de room.
+    function syncQuiz() {
+      if (!state || state.phase !== "lobby") return false;
+      const { ref, text } = chosenQuiz();
+      if (state.quizRef === ref || sentRef === ref) return false;
+      sentRef = ref;
+      conn.send({ type: "setQuiz", ref, text });
+      return false;
+    }
+
+    function toast(text) {
+      const b = $("#banner");
+      b.textContent = text; b.classList.remove("hidden");
+      setTimeout(() => b.classList.add("hidden"), 6000);
     }
 
     function send(obj) { conn?.send(obj); }
@@ -126,6 +189,7 @@
       const s = state;
       clearInterval(countdownTimer);
       $("#hdr").textContent = s.phase === "lobby" ? "" : s.code;
+      $("#scorebar").classList.toggle("many", s.teams.length > 3);
       $("#scorebar").innerHTML = s.phase === "lobby" ? "" : s.teams.map((t, i) =>
         `<div class="sb ${teamClass(i)}">${esc(t.name)} <b>${t.score}</b></div>`).join("");
       const main = $("#main"), footer = $("#footer");
@@ -139,17 +203,21 @@
             ? `<div class="teamcard ${teamClass(i)}">${esc(t.name)}<button class="ghost x" onclick="tvAction('kick',{teamId:'${t.id}'})">✕</button></div>`
             : `<div class="teamcard empty">Wacht op team ${i + 1}…</div>`);
         }
+        const many = s.maxTeams > 3;
         main.innerHTML = `
           <div class="lobby">
             <div class="join">Pak je telefoon en ga naar</div>
             <div class="url">${esc(HOST)}</div>
             <div class="join">Roomcode</div>
-            <div class="bigcode">${esc(s.code)}</div>
-            <div class="teams">${cards.join("")}</div>
+            <div class="bigcode ${many ? "many" : ""}">${esc(s.code)}</div>
+            <div class="teams ${many ? "many" : ""}">${cards.join("")}</div>
           </div>`;
+        chosenQuiz();
         footer.innerHTML = `
           <button class="ghost" onclick="newRoom()">Nieuwe room</button>
-          <span class="muted">${s.totalRounds} rondes · ${s.totalRounds * s.perRound} vragen</span>
+          <span class="muted quizname"><b>${esc(s.title)}</b> · ${s.totalRounds === 1 ? "1 ronde" : `${s.totalRounds} rondes`} · ${s.totalQuestions} vragen
+            <a href="/maak">Andere quiz of zelf maken</a>
+            ${quizWarning ? `<div class="warnline">⚠ ${esc(quizWarning)}</div>` : ""}</span>
           <button id="go" ${s.teams.length ? "" : "disabled"} onclick="tvAction('start')">Start de quiz ▶</button>`;
         focus = "#go";
       }
@@ -192,7 +260,10 @@
             <div class="rt">${teams}</div>
           </div>`;
         }).join("");
-        main.innerHTML = `<div class="rtitle">Antwoorden ronde ${s.round + 1}: <span>${esc(s.topic)}</span></div><div class="grid">${cards}</div>`;
+        const n = s.review.length;
+        const cols = n <= 5 ? 1 : n <= 12 ? 2 : 3;
+        const rows = n <= 5 ? n : Math.max(5, Math.ceil(n / cols));
+        main.innerHTML = `<div class="rtitle">Antwoorden ronde ${s.round + 1}: <span>${esc(s.topic)}</span></div><div class="grid ${n <= 6 ? "big" : ""}" style="--cols:${cols};--rows:${rows}">${cards}</div>`;
         const pills = s.teams.map((t, i) =>
           `<span class="pill ${teamClass(i)} ${t.reviewDone ? "ok" : ""}" style="font-size:1.3rem">${esc(t.name)} ${t.reviewDone ? "klaar ✓" : `${t.markedCount}/${s.perRound}`}</span>`).join("");
         footer.innerHTML = `
@@ -203,7 +274,7 @@
 
       else if (s.phase === "scores" || s.phase === "end") {
         const sorted = s.teams.map((t, i) => ({ ...t, i }));
-        const max = s.totalRounds * s.perRound;
+        const max = s.totalQuestions;
         const rows = sorted.map((t) => `
           <div class="srow ${teamClass(t.i)}">
             <div>${esc(t.name)}${s.phase === "scores" ? `<span class="plus">+${t.lastRoundScore} deze ronde</span>` : ""}</div>
@@ -217,7 +288,7 @@
           const winners = s.teams.filter((t) => t.score === top);
           title = `<div class="winner">${winners.length > 1 ? "Gelijkspel!" : `🏆 ${esc(winners[0].name)} wint!`}</div><h1>Eindstand</h1>`;
         }
-        main.innerHTML = `<div class="scores">${title}${rows}</div>`;
+        main.innerHTML = `<div class="scores ${s.teams.length > 3 ? "many" : ""}">${title}${rows}</div>`;
         requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar div").forEach((d) => (d.style.width = d.dataset.w + "%")), 50));
         if (s.phase === "scores") {
           footer.innerHTML = `
@@ -236,6 +307,8 @@
       if (focus) $(focus)?.focus();
     }
 
+    initAccount();
+    onQuizzesChange(() => { if (state) { syncQuiz(); render(); } });
     boot().catch((e) => { $("#main").innerHTML = `<div class="start-screen"><h1>Oeps</h1><p>${esc(e.message)}</p></div>`; });
   </script>
 </body>

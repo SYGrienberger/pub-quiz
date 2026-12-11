@@ -23,7 +23,7 @@ Regels (gecontroleerd door `npm run check`):
 - De mapnaam bestaat uit kleine letters, cijfers en `-`.
 - In `wrangler.jsonc` is `"name"` gelijk aan de mapnaam.
 - `"routes"` is precies `[{ "pattern": "<mapnaam>.grienberger.net", "custom_domain": true }]`.
-- Heeft een game een `scripts/check.js`, dan draait die mee in de check (bij pubquiz: 10 × 10 vragen).
+- Heeft een game een `scripts/check.js`, dan draait die mee in de check (bij pubquiz: 10 × 10 vragen en het tekstformaat).
 
 Een map die met `_` of `.` begint, wordt overgeslagen.
 
@@ -97,25 +97,44 @@ Handmatig kan ook: `npm run deploy -- pubquiz` (na `npx wrangler login`).
 ## Zo werkt het
 
 1. Open **pubquiz.grienberger.net/tv** in de browser van de tv. Je krijgt een roomcode van 4 cijfers.
-2. Elk team opent **pubquiz.grienberger.net** op de telefoon, vult de code in en kiest een teamnaam (POC: maximaal 2 teams, bijvoorbeeld *Mannen* en *Vrouwen*).
+2. Elk team opent **pubquiz.grienberger.net** op de telefoon, vult de code in en kiest een teamnaam (de standaardquiz heeft 2 teams, een eigen quiz maximaal 6).
 3. Start de quiz met de knop op de tv (Enter op de afstandsbediening) of op een telefoon.
-4. 10 rondes van 10 vragen, elke ronde één onderwerp. De vraag staat op de tv en de telefoons; teams typen hun antwoord. Hebben alle teams geantwoord, dan gaat de quiz na 2,5 seconde vanzelf door. De knop *Volgende vraag* slaat een vraag over.
+4. 10 rondes van 10 vragen, elke ronde één onderwerp. De vraag staat op de tv en de telefoons; teams typen hun antwoord. Hebben alle teams geantwoord, dan gaat de quiz na 3 seconden vanzelf door (instelbaar per quiz). De knop *Volgende vraag* slaat een vraag over.
 5. Na vraag 10 staan alle antwoorden met een korte uitleg op de tv. Elk team geeft op de telefoon per vraag aan of het goed of fout was en drukt op *Klaar*.
 6. Daarna komt de tussenstand op de tv, en met *Volgende ronde* begint de volgende ronde. Een team kan maximaal 100 punten halen.
 
 Herlaad je een telefoon of de tv, dan kom je gewoon terug in hetzelfde spel. Een room verdwijnt na 8 uur zonder activiteit.
+
+## Je eigen quiz
+
+Op **pubquiz.grienberger.net/maak** (of via *Andere quiz of zelf maken* op de tv) maakt de quizmaster een eigen quiz, als platte tekst die je kunt typen, plakken, downloaden en doorsturen:
+
+```text
+Titel: Quiz bij Sanne
+Teams: 4          # 1 t/m 6
+Wachttijd: 3      # seconden tot de volgende vraag als iedereen geantwoord heeft; 0 = alleen met de knop
+
+Ronde: Muziek
+V: Van welke band is 'Hotel California'?
+A: Eagles
+U: Uitleg bij het nakijken (optioneel)
+```
+
+Zo veel rondes en vragen als je wilt (max. 20 rondes, 30 vragen per ronde). Fouten zie je meteen, met regelnummer. De quizzen worden bewaard in het grienberger.net-account (game `pubquiz`), dus op de laptop aan de tv plak je je accountcode en staan ze er ook. *Gebruik op de tv* zet de quiz klaar; een tv-scherm dat al openstaat wisselt vanzelf zolang de quiz nog niet begonnen is.
 
 ## Techniek
 
 | Bestand | Wat |
 |---|---|
 | `games/pubquiz/src/index.js` | Worker (API) en de Durable Object `QuizRoom`: één per roomcode, met WebSockets (hibernation) en de spelstatus |
-| `games/pubquiz/src/questions.js` | De 100 vragen: 10 onderwerpen × 10 vragen, met antwoord en uitleg. Alleen de server kent de antwoorden |
+| `games/pubquiz/src/questions.js` | De standaardquiz: 10 onderwerpen × 10 vragen, met antwoord en uitleg |
+| `games/pubquiz/public/quizformat.js` | Het tekstformaat voor eigen quizzen (gebruikt door de browser én de server) |
+| `games/pubquiz/public/maak.html`, `games/pubquiz/public/quizzes.js` | Eigen quizzen maken en bewaren (lokaal + account) |
 | `games/pubquiz/public/tv.html` | Tv-scherm |
 | `games/pubquiz/public/index.html` | Telefoonscherm |
 | `games/pubquiz/public/common.js`, `games/pubquiz/public/style.css` | Gedeelde verbinding en stijl |
 
-Het maximum aantal teams staat in `MAX_TEAMS` in `games/pubquiz/src/index.js`.
+Alleen de tv die de room maakte mag hem besturen: die krijgt een geheime sleutel bij het maken van de room.
 
 ## Lokaal testen
 

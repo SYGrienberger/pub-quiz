@@ -10,6 +10,10 @@
   --bad: #ff6b6b;
   --t1: #4fb3ff;
   --t2: #ff7ac6;
+  --t3: #7ee081;
+  --t4: #ffa64d;
+  --t5: #b98cff;
+  --t6: #4fe0d0;
   --radius: 14px;
 }
 
@@ -55,6 +59,10 @@ input:focus { outline: none; border-color: var(--gold); }
 
 .team-0 { --team: var(--t1); }
 .team-1 { --team: var(--t2); }
+.team-2 { --team: var(--t3); }
+.team-3 { --team: var(--t4); }
+.team-4 { --team: var(--t5); }
+.team-5 { --team: var(--t6); }
 
 .banner {
   position: fixed; top: 0; left: 0; right: 0;

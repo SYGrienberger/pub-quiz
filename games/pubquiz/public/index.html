@@ -77,7 +77,8 @@
           <button class="full" type="submit">Meedoen</button>
           <div class="err" id="err">${esc(joinError)}</div>
         </form>
-        <a class="tvlink" href="/tv">Dit is de tv? Open het tv-scherm →</a>`;
+        <a class="tvlink" href="/tv">Dit is de tv? Open het tv-scherm →</a>
+        <a class="tvlink" style="margin-top:10px" href="/maak">Zelf een quiz maken →</a>`;
       joinError = "";
       $("#joinForm").onsubmit = async (e) => {
         e.preventDefault();
@@ -150,7 +151,7 @@
       const s = state;
       const idx = s.teams.findIndex((t) => t.id === s.you);
       const me = s.teams[idx];
-      document.body.className = `team-${idx % 2}`;
+      document.body.className = `team-${idx % 6}`;
       const top = `<div class="top"><span>Room ${esc(s.code)}</span><span class="tname">${esc(me.name)}</span><span>${me.score} pt</span></div>`;
 
       if (s.phase === "question") {
@@ -186,8 +187,9 @@
         app.innerHTML = `${top}
           <div class="card center">
             <div class="big">Je doet mee als<br><span style="color:var(--team)">${esc(me.name)}</span></div>
-            <p class="muted">${others.length ? `Tegenstander: <b>${others.join(", ")}</b>` : "Wachten op een tegenstander…"}</p>
-            <p class="muted">${s.totalRounds} rondes van ${s.perRound} vragen. Typ je antwoord op je telefoon; aan het eind van elke ronde kijk je zelf na.</p>
+            <p class="muted">${others.length ? `${others.length === 1 ? "Tegenstander" : "Tegenstanders"}: <b>${others.join(", ")}</b>` : s.maxTeams > 1 ? "Wachten op een tegenstander…" : ""}</p>
+            <p><b>${esc(s.title)}</b></p>
+            <p class="muted">${s.totalRounds === 1 ? "1 ronde" : `${s.totalRounds} rondes`}, ${s.totalQuestions} vragen. Typ je antwoord op je telefoon; aan het eind van elke ronde kijk je zelf na.</p>
           </div>
           <div class="sticky"><button class="full" onclick="act('start')">Start de quiz ▶</button></div>
           <button class="ghost full" onclick="act('leave'); localStorage.removeItem('${tokenKey(s.code)}'); setTimeout(() => location.reload(), 300)">Verlaat room</button>`;
@@ -228,7 +230,7 @@
       else if (s.phase === "scores" || s.phase === "end") {
         const lines = [...s.teams].sort((a, b) => b.score - a.score).map((t) => {
           const i = s.teams.indexOf(t);
-          return `<div class="scoreline team-${i % 2}"><span class="n">${esc(t.name)}</span><span>${s.phase === "scores" ? `<span class="good">+${t.lastRoundScore}</span> · ` : ""}<b>${t.score}</b></span></div>`;
+          return `<div class="scoreline team-${i % 6}"><span class="n">${esc(t.name)}</span><span>${s.phase === "scores" ? `<span class="good">+${t.lastRoundScore}</span> · ` : ""}<b>${t.score}</b></span></div>`;
         }).join("");
         let head;
         if (s.phase === "scores") head = `<div class="meta">Na ronde ${s.round + 1} van ${s.totalRounds}</div><h1>Tussenstand</h1>`;

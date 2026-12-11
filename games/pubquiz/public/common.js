@@ -1,6 +1,6 @@
 // Gedeelde helpers voor TV en telefoon
 
-export function connect(code, role, { onState, onMessage, onStatus }) {
+export function connect(code, role, { onState, onMessage, onStatus }, key = "") {
   let ws;
   let closedByUs = false;
   let retry = 0;
@@ -8,7 +8,7 @@ export function connect(code, role, { onState, onMessage, onStatus }) {
 
   function open() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    ws = new WebSocket(`${proto}://${location.host}/api/rooms/${code}/ws?role=${role}`);
+    ws = new WebSocket(`${proto}://${location.host}/api/rooms/${code}/ws?role=${role}${key ? `&key=${encodeURIComponent(key)}` : ""}`);
     ws.onopen = () => {
       retry = 0;
       onStatus?.("open");
