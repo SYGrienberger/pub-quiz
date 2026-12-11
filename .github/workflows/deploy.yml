@@ -85,6 +85,7 @@ jobs:
         run: |
           npx wrangler whoami
           api() { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4$1" | jq -c '{success, errors, n: (.result | if type=="array" then length else null end)}'; }
+          [ "$CLOUDFLARE_ACCOUNT_ID" = "3399a068d0a5e223792e3f2c37f2c519" ] && echo "account-id: klopt" || echo "account-id: WIJKT AF (lengte ${#CLOUDFLARE_ACCOUNT_ID})"
           echo "token verify:";     api "/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify"
           echo "workers scripts:";  api "/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
           echo "service:";          api "/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/${{ matrix.game }}"
