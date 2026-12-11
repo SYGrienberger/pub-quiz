@@ -1,12 +1,13 @@
 {
-  "name": "pub-quiz",
-  "version": "0.1.0",
+  "name": "grienberger-games",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "check": "node scripts/check-questions.js"
+    "check": "node scripts/check.mjs",
+    "new-game": "node scripts/new-game.mjs",
+    "dev": "node scripts/dev.mjs",
+    "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

@@ -1,6 +1,50 @@
-# 🍺 Pubquiz
+# 🎮 Grienberger games
 
-Pubquiz voor op de tv, met telefoons als antwoordapparaat. Draait als één Cloudflare Worker op **https://pubquiz.grienberger.net**.
+Elke map in `games/` is een eigen spel. Het draait als eigen Cloudflare Worker op **https://&lt;mapnaam&gt;.grienberger.net**.
+
+| Map | Adres | Wat |
+|---|---|---|
+| `games/pubquiz` | https://pubquiz.grienberger.net | Pubquiz voor op de tv met telefoons (zie hieronder) |
+| `games/regex` | https://regex.grienberger.net | Nog leeg: placeholderpagina |
+
+## Een nieuwe game toevoegen
+
+```bash
+npm run new-game -- mijnspel
+```
+
+Dit maakt `games/mijnspel/` aan met een `wrangler.jsonc` en een startpagina in `public/`. Push naar `main` en de game staat op https://mijnspel.grienberger.net. Het subdomein en het certificaat maakt Cloudflare zelf aan.
+
+Regels (gecontroleerd door `npm run check`):
+
+- De mapnaam bestaat uit kleine letters, cijfers en `-`.
+- In `wrangler.jsonc` is `"name"` gelijk aan de mapnaam.
+- `"routes"` is precies `[{ "pattern": "<mapnaam>.grienberger.net", "custom_domain": true }]`.
+- Heeft een game een `scripts/check.js`, dan draait die mee in de check (bij pubquiz: 10 × 10 vragen).
+
+Een map die met `_` of `.` begint, wordt overgeslagen.
+
+## Lokaal draaien
+
+```bash
+npm install
+npm run dev -- pubquiz
+```
+
+## Deployen
+
+Elke push naar `main` deployt via GitHub Actions (`.github/workflows/deploy.yml`) alleen de games die veranderd zijn. Verandert er iets gedeelds (`scripts/`, `package.json`, de workflow), dan worden alle games gedeployed. Via *Actions → Run workflow* deploy je ook alles.
+
+Daarvoor zijn twee repository secrets nodig (*Settings → Secrets and variables → Actions*):
+
+- `CLOUDFLARE_API_TOKEN`: een API-token met het sjabloon *Edit Cloudflare Workers* (account + zone grienberger.net)
+- `CLOUDFLARE_ACCOUNT_ID`: `3399a068d0a5e223792e3f2c37f2c519`
+
+Handmatig kan ook: `npm run deploy -- pubquiz` (na `npx wrangler login`).
+
+---
+
+# 🍺 Pubquiz
 
 ## Zo werkt het
 
@@ -17,32 +61,14 @@ Herlaad je een telefoon of de tv, dan kom je gewoon terug in hetzelfde spel. Een
 
 | Bestand | Wat |
 |---|---|
-| `src/index.js` | Worker (API) en de Durable Object `QuizRoom`: één per roomcode, met WebSockets (hibernation) en de spelstatus |
-| `src/questions.js` | De 100 vragen: 10 onderwerpen × 10 vragen, met antwoord en uitleg. Alleen de server kent de antwoorden |
-| `public/tv.html` | Tv-scherm |
-| `public/index.html` | Telefoonscherm |
-| `public/common.js`, `public/style.css` | Gedeelde verbinding en stijl |
+| `games/pubquiz/src/index.js` | Worker (API) en de Durable Object `QuizRoom`: één per roomcode, met WebSockets (hibernation) en de spelstatus |
+| `games/pubquiz/src/questions.js` | De 100 vragen: 10 onderwerpen × 10 vragen, met antwoord en uitleg. Alleen de server kent de antwoorden |
+| `games/pubquiz/public/tv.html` | Tv-scherm |
+| `games/pubquiz/public/index.html` | Telefoonscherm |
+| `games/pubquiz/public/common.js`, `games/pubquiz/public/style.css` | Gedeelde verbinding en stijl |
 
-Het maximum aantal teams staat in `MAX_TEAMS` in `src/index.js`.
+Het maximum aantal teams staat in `MAX_TEAMS` in `games/pubquiz/src/index.js`.
 
-## Lokaal draaien
+## Lokaal testen
 
-```bash
-npm install
-npm run dev
-```
-
-Open dan http://localhost:8787/tv en, in een ander venster of op je telefoon, http://localhost:8787.
-
-## Deployen
-
-Bij elke push naar `main` deployt GitHub Actions (`.github/workflows/deploy.yml`) de Worker met `wrangler deploy`. Daarvoor heeft de repository twee secrets nodig (Settings → Secrets and variables → Actions):
-
-- `CLOUDFLARE_ACCOUNT_ID`: `3399a068d0a5e223792e3f2c37f2c519`
-- `CLOUDFLARE_API_TOKEN`: een API-token met de template **Edit Cloudflare Workers**, voor dit account en de zone `grienberger.net`
-
-Handmatig deployen kan ook:
-
-```bash
-npx wrangler deploy
-```
+`npm run dev -- pubquiz`, open dan http://localhost:8787/tv en, in een ander venster of op je telefoon, http://localhost:8787.

@@ -1,4 +1,9 @@
-name: Deploy naar Cloudflare
+name: Deploy games naar Cloudflare
+
+# Elke map in games/ is een eigen Worker op <map>.grienberger.net.
+# Bij een push naar main worden alleen de games gedeployed die veranderd zijn.
+# Verandert er iets gedeelds (scripts/, package.json, deze workflow), dan gaan ze allemaal.
+# Handmatig starten (Run workflow) deployt alles.
 
 on:
   push:
@@ -10,18 +15,59 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      games: ${{ steps.pick.outputs.games }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kies games om te deployen
+        id: pick
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          all=$(node -e 'import("./scripts/games.mjs").then(m => console.log(m.listGames().join(" ")))')
+          if [ "$EVENT" != "push" ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            games="$all"
+          else
+            changed=$(git diff --name-only "$BEFORE" HEAD)
+            if echo "$changed" | grep -qvE '^(games/|README\.md$|setup\.txt$)'; then
+              games="$all"
+            else
+              games=""
+              for g in $all; do echo "$changed" | grep -q "^games/$g/" && games="$games $g"; done
+            fi
+          fi
+          json=$(printf '%s\n' $games | jq -R . | jq -sc 'map(select(length>0))')
+          echo "Te deployen: $json"
+          echo "games=$json" >> "$GITHUB_OUTPUT"
+      - run: node scripts/check.mjs
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.games != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJson(needs.plan.outputs.games) }}
+    name: deploy ${{ matrix.game }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run check
-      - name: Deploy worker + assets
+      - run: node scripts/check.mjs ${{ matrix.game }}
+      - name: Deploy ${{ matrix.game }} → ${{ matrix.game }}.grienberger.net
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          command: deploy -c games/${{ matrix.game }}/wrangler.jsonc
