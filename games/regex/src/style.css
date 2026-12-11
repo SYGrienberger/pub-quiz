@@ -58,6 +58,14 @@ button { font: inherit; color: inherit; }
 .logo b { color: var(--brand); }
 .loco { display: inline-block; transform: scaleX(-1); }
 .total { font-weight: 700; color: var(--gold); background: var(--paper); border: 2px solid var(--line); padding: .25em .8em; border-radius: 999px; }
+.top-right { display: flex; align-items: center; gap: 12px; }
+.acct {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 2px solid var(--line); background: var(--paper);
+  border-radius: 999px; padding: .3em .9em .3em .7em; font-weight: 700; font-size: .92rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.acct:hover { border-color: var(--ink); }
+.acct .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.acct.in .dot { background: var(--ok); } .acct.sync .dot { background: var(--gold); } .acct.err .dot { background: var(--no); }
 .back { text-decoration: none; color: var(--muted); font-weight: 600; }
 .back:hover { color: var(--ink); }
 

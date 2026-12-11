@@ -1,0 +1,5 @@
+{
+  // Geen game: de accountservice. Niet tonen op het overzicht.
+  "title": "Account",
+  "hidden": true
+}

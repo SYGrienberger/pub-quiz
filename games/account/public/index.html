@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account · grienberger.net</title>
+  <style>
+    :root { --bg: #f4efe4; --paper: #fffdf8; --ink: #1f2430; --muted: #6b6f7b; --line: #e2d9c6; --brand: #d8452f; --no: #c8372d; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #171a21; --paper: #20242e; --ink: #ece8df; --muted: #9a9eab; --line: #343a48; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 620px; margin: 0 auto; padding: 48px 20px 60px; }
+    h1 { font-size: 2.2rem; margin: 0 0 .2em; letter-spacing: -.02em; }
+    .muted { color: var(--muted); }
+    .card { background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 18px 0; }
+    .btn { display: inline-block; border: 2px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 12px; padding: .6em 1.1em; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn.danger { color: var(--no); }
+    ul { padding-left: 0; list-style: none; margin: 0; }
+    li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    li:last-child { border-bottom: 0; }
+    input { font: inherit; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .err { color: var(--no); font-weight: 600; }
+    a { color: var(--brand); }
+    details summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="https://games.grienberger.net" class="muted">← Alle games</a>
+    <h1>👤 Account</h1>
+    <p class="muted">Eén account voor alle games op grienberger.net. Je voortgang wordt per game bewaard, zodat je op elk apparaat verder kunt spelen.</p>
+    <div id="app" class="card">Laden…</div>
+  </main>
+  <script src="/sdk.js"></script>
+  <script>
+    const app = document.getElementById("app");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const GAMES = { prik: "Prik Nederland", regex: "Regex Express", pubquiz: "Pubquiz" };
+    const fmt = (t) => new Date(t).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" });
+
+    async function show() {
+      const me = await fetch("/api/me", { credentials: "include" }).then((r) => r.json()).catch(() => ({}));
+      if (!me.name) {
+        app.innerHTML = `<p>Je bent niet ingelogd.</p>
+          <div class="row"><button class="btn primary" onclick="GGAccount.open('register')">Nieuw account</button>
+          <button class="btn" onclick="GGAccount.open('login')">Inloggen</button></div>`;
+        return;
+      }
+      const games = Object.entries(me.games || {});
+      app.innerHTML = `
+        <h2 style="margin:0 0 4px">${esc(me.name)}</h2>
+        <p class="muted" style="margin-top:0">Account sinds ${fmt(me.created)}</p>
+        <h3>Opgeslagen voortgang</h3>
+        ${games.length ? `<ul>${games.map(([g, v]) => `<li><a href="https://${esc(g)}.grienberger.net">${esc(GAMES[g] || g)}</a><span class="muted">${fmt(v.updated)}</span></li>`).join("")}</ul>`
+          : `<p class="muted">Nog niets. Speel een game terwijl je bent ingelogd, dan verschijnt hij hier.</p>`}
+        <div class="row" style="margin-top:16px"><button class="btn" id="out">Uitloggen</button></div>
+        <details style="margin-top:20px"><summary>Account verwijderen</summary>
+          <p>Dit verwijdert je account en alle opgeslagen voortgang. De voortgang in je browser blijft staan.</p>
+          <form id="del" class="row"><input name="code" placeholder="je code, bijv. MOLEN-4821" required autocomplete="current-password">
+          <button class="btn danger">Verwijder mijn account</button></form><p class="err" id="delerr"></p>
+        </details>`;
+      document.getElementById("out").onclick = () => GGAccount.logout().then(show);
+      document.getElementById("del").onsubmit = async (e) => {
+        e.preventDefault();
+        const code = new FormData(e.target).get("code");
+        const r = await fetch("/api/delete", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+        if (r.ok) { await GGAccount.logout(); app.innerHTML = "<p>Je account is verwijderd.</p>"; }
+        else document.getElementById("delerr").textContent = (await r.json().catch(() => ({}))).error || "Dat lukte niet.";
+      };
+    }
+    let shownFor;
+    GGAccount.onStatus((s) => { if (!s.checking && s.name !== shownFor) { shownFor = s.name; show(); } });
+  </script>
+</body>
+</html>

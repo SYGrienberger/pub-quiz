@@ -181,6 +181,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sign-yellow);ou
   .mapchips{max-width:50%}
 }
 @media (prefers-reduced-motion:reduce){.bar span,.opt .sw,.opt .sw::after{transition:none}}
+.acct{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.acct[hidden]{display:none}
+.acct .btn{flex:none}
 </style>
 </head>
 <body>
@@ -285,6 +288,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sign-yellow);ou
       <textarea class="fixbox" id="h-fixtext" readonly></textarea>
       <button class="linkbtn" id="h-fixclear">Correcties wissen</button>
     </div>
+    <div class="acct" id="acct" hidden>
+      <button class="btn alt" id="acctbtn">👤 Inloggen</button>
+      <span id="acctinfo">Log in om je voortgang op te slaan en op elk apparaat verder te spelen.</span>
+    </div>
     <p class="savednote">Je voortgang wordt automatisch op dit apparaat bewaard, ook als je de pagina sluit.</p>
     <button class="linkbtn" id="transferbtn">Voortgang overzetten naar een ander apparaat</button>
     <div class="transfer" id="transfer" hidden>
@@ -364,6 +371,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sign-yellow);ou
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script async src="https://account.grienberger.net/sdk.js"></script>
 <script>
 /* Alle plekken. Elke positie is gecontroleerd: met een bron (Wikipedia, GeoNames, stationsdatabase) of,
    als dat niet kon, tegen de kaartlijnen van Natural Earth of de plaats waar het object staat (met een marge van een paar km).
@@ -822,8 +830,9 @@ const nf=n=>n.toLocaleString('nl-NL');
 const score=d=>d<0.5?1000:Math.round(1000*Math.exp(-d/35));
 const fmt=d=>d==null?'geen antwoord':d<1?Math.round(d*1000)+' m':(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' km';
 const sq=p=>p>=900?'🟩':p>=600?'🟨':p>=300?'🟧':p>0?'🟥':'⬛';
+let acctMerging=false; // tijdens samenvoegen met het account geen 'gewijzigd'-tijd bijwerken
 const store={get(k,d){let v=null;try{v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return typeof d==='string'&&v!=null?v:d}},
-             set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+             set(k,v){try{const nv=JSON.stringify(v),changed=localStorage.getItem(k)!==nv;localStorage.setItem(k,nv);if(changed&&!acctMerging&&k!=='prik-game'&&k!=='prik-speed'&&!k.startsWith('prik-acct'))localStorage.setItem('prik-acct-t',Date.now())}catch(e){}if(k!=='prik-game'&&k!=='prik-speed')window.GGAccount?.changed();},
              del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const isKnoop=p=>p.t==='w'&&/^Knooppunt /.test(p.n);
 const sectionOf=n=>SECTIONS.find(s=>n>=s.from&&n<=s.to);
@@ -1367,7 +1376,7 @@ $('challengebtn').onclick=()=>{const c=challenge;challenge=null;try{history.repl
 $('freepick').onchange=e=>{freePick=e.target.checked;store.set('prik-freepick',freePick);showHome();};
 $('reset').onclick=()=>{$('resetconfirm').hidden=false;};
 $('resetno').onclick=()=>{$('resetconfirm').hidden=true;};
-$('resetyes').onclick=()=>{store.del('prik-game');store.del('prik-speed');lad=newLad();saveLad();speedBest=0;store.set('prik-speedbest',0);vink={};snapniet={};gezien={};store.set('prik-vink',vink);store.set('prik-snapniet',snapniet);store.set('prik-gezien',gezien);rivok={};rivseen={};rivSave();selLevel=null;showHome();};
+$('resetyes').onclick=()=>{localStorage.setItem('prik-acct-rt',Date.now());store.del('prik-game');store.del('prik-speed');lad=newLad();saveLad();speedBest=0;store.set('prik-speedbest',0);vink={};snapniet={};gezien={};store.set('prik-vink',vink);store.set('prik-snapniet',snapniet);store.set('prik-gezien',gezien);rivok={};rivseen={};rivSave();selLevel=null;showHome();};
 function readHash(){const h=location.hash;let m;challenge=null;
   if((m=/^#level-(\d{1,2})(?:-(kevin|[hkv]{1,3}))?$/.exec(h))){const n=+m[1];if(n>=1&&n<=LEVELS.length)
     challenge={mode:'level',level:n,opts:flagsToOpts(m[2]==='kevin'?'k':m[2])};}
@@ -1402,6 +1411,62 @@ $('loadbtn').onclick=()=>{const raw=$('loadcode').value.trim();
     if(o.f&&typeof o.f==='object'){fixes=Object.assign(fixes,o.f);store.set('prik-fixes',fixes);POOL.forEach(p=>{if(fixes[p.n])p.c=fixes[p.n];});updateFixes();}
     $('loadcode').value='';selLevel=null;showHome();$('transfer').hidden=false;$('transfermsg').textContent=`Geladen: je staat nu op level ${lad.cur}.`;}
   catch(e){$('transfermsg').textContent='Deze code klopt niet. Kopieer de hele code, inclusief PRIK1. aan het begin.';}};
+
+/* ===== account (account.grienberger.net): voortgang bewaren op alle apparaten ===== */
+// Wat we bewaren is hetzelfde als de overzet-code hierboven.
+const acctT=()=>+(localStorage.getItem('prik-acct-t')||0), acctRT=()=>+(localStorage.getItem('prik-acct-rt')||0);
+const accountSnapshot=()=>({t:acctT(),rt:acctRT(),l:lad,o:opts,s:speedBest,v:vink,w:snapniet,g:gezien,f:fixes,r:rivok,rs:rivseen});
+// Samenvoegen met de serverversie (t = laatste wijziging, rt = laatste keer "voortgang wissen"):
+// - is er op een ander apparaat gewist (rt nieuwer), dan nemen we die versie helemaal over;
+// - is de serverversie van vóór onze eigen reset, dan negeren we hem;
+// - anders van alles het beste, en het huidige level (dat ook omlaag kan) van de nieuwste versie.
+// (Anders dan mergeLad telt dit pogingen niet op, want samenvoegen gebeurt bij elke synchronisatie.)
+function accountMerge(o){
+  if(!o||typeof o!=='object'||!o.l)return accountSnapshot();
+  const T=acctT(),RT=acctRT(),ot=+o.t||0,ort=+o.rt||0;
+  if(ot<RT)return accountSnapshot();
+  acctMerging=true;
+  try{
+    const b=migrate(newLad(o.l)),obj=(x)=>x&&typeof x==='object'?x:{};
+    if(ort>RT){
+      lad=b;speedBest=+o.s||0;vink={...obj(o.v)};snapniet={...obj(o.w)};gezien={...obj(o.g)};rivok={...obj(o.r)};rivseen={...obj(o.rs)};
+      fixes={...obj(o.f)};if(o.o)opts=Object.assign(opts,o.o);
+      localStorage.setItem('prik-acct-rt',ort);store.del('prik-game');store.del('prik-speed');
+    }else{
+      if(!T){lad.cur=Math.max(lad.cur,b.cur);lad.champ=lad.champ||b.champ;} // nog nooit gesynchroniseerd: hoogste telt
+      else if(ot>T){lad.cur=b.cur;lad.champ=b.champ;}
+      lad.max=Math.max(lad.max,b.max,lad.cur);
+      for(const k in b.best)lad.best[k]=Math.max(lad.best[k]||0,b.best[k]);
+      for(const k in b.first)if(lad.first[k]==null)lad.first[k]=b.first[k];
+      for(const k in b.tries)lad.tries[k]=Math.max(lad.tries[k]||0,b.tries[k]);
+      if(o.o&&localStorage.getItem('prik-opts')==null)opts=Object.assign(opts,o.o);
+      speedBest=Math.max(speedBest,+o.s||0);
+      gezien=Object.assign({},obj(o.g),gezien);vink=Object.assign({},obj(o.v),vink);
+      for(const k in obj(o.w))if(!vink[k]&&!snapniet[k])snapniet[k]=o.w[k];
+      for(const k in snapniet)if(vink[k])delete snapniet[k];
+      rivok=Object.assign({},obj(o.r),rivok);rivseen=Object.assign({},obj(o.rs),rivseen);
+      fixes=Object.assign({},obj(o.f),fixes);
+    }
+    lad=migrate(lad);saveLad();store.set('prik-opts',opts);store.set('prik-speedbest',speedBest);
+    store.set('prik-gezien',gezien);store.set('prik-vink',vink);store.set('prik-snapniet',snapniet);rivSave();
+    store.set('prik-fixes',fixes);POOL.forEach(p=>{if(fixes[p.n])p.c=fixes[p.n];});updateFixes();
+    localStorage.setItem('prik-acct-t',Math.max(T,ot));
+  }finally{acctMerging=false;}
+  if(!$('home').hidden){selLevel=null;showHome();}
+  return accountSnapshot();
+}
+function accountInit(){
+  const A=window.GGAccount;if(!A)return;
+  A.init({game:'prik',snapshot:accountSnapshot,merge:accountMerge,badge:false});
+  $('acct').hidden=false;$('acctbtn').onclick=()=>A.open();
+  A.onStatus(st=>{
+    $('acctbtn').textContent=st.name?'👤 '+st.name:'👤 Inloggen';
+    $('acctinfo').textContent=st.checking?'':st.name
+      ?(st.error||(st.syncing?'Bezig met opslaan…':'Je voortgang wordt opgeslagen in je account.'))
+      :'Log in om je voortgang op te slaan en op elk apparaat verder te spelen.';
+  });
+}
+if(window.GGAccount)accountInit();else addEventListener('ggaccount:ready',accountInit,{once:true});
 
 /* start */
 readHash();updateFixes();showHome();

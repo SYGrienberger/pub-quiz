@@ -9,14 +9,59 @@ const KEY = "regex-express";
 function loadProgress() {
   try { return JSON.parse(localStorage.getItem(KEY)) || { best: {}, drafts: {} }; } catch { return { best: {}, drafts: {} }; }
 }
+// Voortgang samenvoegen met die uit je account: per level de kortste oplossing,
+// en je eigen concepten gaan voor.
+function mergeProgress(local, server) {
+  const out = { best: { ...local.best }, drafts: { ...(server?.drafts || {}), ...local.drafts } };
+  for (const [n, len] of Object.entries(server?.best || {}))
+    if (Number.isFinite(len) && (out.best[n] == null || len < out.best[n])) out.best[n] = len;
+  return out;
+}
 function useProgress() {
   const [p, setP] = useState(loadProgress);
-  const update = (fn) => setP((old) => {
-    const next = fn(structuredClone(old));
+  const ref = useRef(p);
+  const save = (next) => {
+    ref.current = next;
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
-    return next;
-  });
+    setP(next);
+  };
+  const update = (fn) => save(fn(structuredClone(ref.current)));
+
+  // Account (account.grienberger.net): voortgang bewaren op alle apparaten.
+  useEffect(() => {
+    const go = () => window.GGAccount?.init({
+      game: "regex",
+      badge: false,
+      snapshot: () => ref.current,
+      merge: (server) => { const m = mergeProgress(ref.current, server); save(m); return m; },
+    });
+    if (window.GGAccount) go(); else addEventListener("ggaccount:ready", go, { once: true });
+  }, []);
+  useEffect(() => { window.GGAccount?.changed(); }, [p]);
   return [p, update];
+}
+
+function useAccount() {
+  const [st, setSt] = useState(null);
+  useEffect(() => {
+    let off;
+    const go = () => { off = window.GGAccount?.onStatus(setSt); };
+    if (window.GGAccount) go(); else addEventListener("ggaccount:ready", go, { once: true });
+    return () => { off?.(); removeEventListener("ggaccount:ready", go); };
+  }, []);
+  return st;
+}
+
+function AccountButton() {
+  const st = useAccount();
+  if (!st) return null;
+  const cls = st.name ? (st.error ? "err" : st.syncing ? "sync" : "in") : "";
+  const tip = st.name ? (st.error || (st.syncing ? "Bezig met opslaan…" : "Je voortgang wordt opgeslagen in je account")) : "Log in om je voortgang op elk apparaat te bewaren";
+  return (
+    <button className={`acct ${cls}`} onClick={() => window.GGAccount.open()} title={tip}>
+      <span className="dot" aria-hidden="true" />👤 {st.checking ? "…" : st.name || "Inloggen"}
+    </button>
+  );
 }
 const unlocked = (progress, n) => n === 1 || progress.best[n - 1] != null || progress.best[n] != null;
 
@@ -67,7 +112,7 @@ function MapScreen({ progress }) {
   const next = LEVELS.find((l) => progress.best[l.n] == null);
   return (
     <div className="page">
-      <header className="top"><Logo /><span className="total">★ {total} / {LEVELS.length * 3}</span></header>
+      <header className="top"><Logo /><span className="top-right"><span className="total">★ {total} / {LEVELS.length * 3}</span><AccountButton /></span></header>
       <section className="hero">
         <h1>Leer reguliere expressies door treinen te bouwen</h1>
         <p>
@@ -103,7 +148,7 @@ function MapScreen({ progress }) {
           </div>
         </section>
       ))}
-      <footer className="foot">Je voortgang wordt bewaard in deze browser.</footer>
+      <footer className="foot">Je voortgang wordt bewaard in deze browser. Log in (rechtsboven) om hem op al je apparaten te hebben.</footer>
     </div>
   );
 }
@@ -145,7 +190,7 @@ function LevelScreen({ level, progress, update }) {
     <div className="page level">
       <header className="top">
         <Logo />
-        <a href="#/" className="back">← Alle levels</a>
+        <span className="top-right"><a href="#/" className="back">← Alle levels</a><AccountButton /></span>
       </header>
 
       <div className="level-head">
@@ -359,7 +404,7 @@ function Playground() {
 
   return (
     <div className="page level">
-      <header className="top"><Logo /><a href="#/" className="back">← Alle levels</a></header>
+      <header className="top"><Logo /><span className="top-right"><a href="#/" className="back">← Alle levels</a><AccountButton /></span></header>
       <div className="level-head"><div className="badge">🛝</div><div><div className="lvl">Vrij spelen</div><h1>Speeltuin</h1></div></div>
       <p className="muted">Typ een regex en een paar regels tekst. Klik op een regel om de trein te zien rijden.</p>
       <PatternInput value={pattern} onChange={setPattern} error={error} />
