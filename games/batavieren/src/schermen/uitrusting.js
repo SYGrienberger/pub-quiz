@@ -3,7 +3,7 @@
 // vakje toont meteen hoe bijzonder het ding is (kleur van de rand) en zijn belangrijkste waarde.
 // Bovenin de tas filterknopjes per soort; tik een gedragen vak aan om op die plek te filteren.
 // Onderin het gekozen ding: alle getallen, wat er verandert als je het aantrekt, en een stukje
-// geschiedenis. Verkopen en repareren doe je bij de smid en de kleermaakster.
+// geschiedenis. Verkopen doe je bij de smid en de kleermaakster.
 // De gedragen vakken staan altijd in beeld bij je strijder: liggend in twee rijen naast hem,
 // staand (telefoon rechtop) staat hij in het midden met links en rechts een blokje vakken.
 // ga("uitrusting", gebiedId)
@@ -13,7 +13,7 @@ import { save } from "../kern/opslag.js";
 import { handel } from "../kern/handel.js";
 import { schermToetsen } from "../kern/toetsen.js";
 import { podium, figuur, startLoop, naarPose, lookSpeler, wisselLook } from "../kern/podium.js";
-import { heelAan, kapot, lookExemplaar } from "../spel/winkel.js";
+import { heelAan, lookExemplaar } from "../spel/winkel.js";
 import { ITEM } from "../data/items.js";
 import { eisMist, eisTekst } from "../spel/skills.js";
 import { exemplaar, itemVan, isLeeg, standaardVoor, zeldzaamVan, verkoopPrijs, kanVerkopen } from "../spel/inventaris.js";
@@ -75,8 +75,8 @@ registreer("uitrusting", (id = null) => {
 
   // één vakje: plaatje (stil), rand in de kleur van de zeldzaamheid, waarde en niveau erop
   function vak(x, { slot = null, klik } = {}) {
-    const leeg = !x || isLeeg(itemVan(x).id), z = leeg ? null : zeldzaamVan(x), stuk = x && kapot(save, x.uid);
-    const k = ["cel", leeg && "leeg", stuk && "kapot", kies && x && kies.uid === x.uid && "gekozen", pas && x && pas.uid === x.uid && "past"].filter(Boolean).join(" ");
+    const leeg = !x || isLeeg(itemVan(x).id), z = leeg ? null : zeldzaamVan(x);
+    const k = ["cel", leeg && "leeg", kies && x && kies.uid === x.uid && "gekozen", pas && x && pas.uid === x.uid && "past"].filter(Boolean).join(" ");
     const b = el("button", { className: k, style: z ? `--z:${z.kleur}` : "", title: leeg ? `${slot ? slotNaam(slot) : ""}: niks` : `${itemVan(x).naam} (${z.naam})`, onclick: klik });
     if (leeg) { b.append(icoon(SLOTICOON[slot] ?? "kist", 3, { cls: "celleeg" })); return b; }
     const doek = el("canvas", { className: "celbeeld" });
@@ -85,7 +85,6 @@ registreer("uitrusting", (id = null) => {
     const w = kernWaarde(x);
     if (w) b.append(el("span", { className: "celwaarde", title: w.uitleg }, icoon(w.icoon, 1), w.tekst));
     if (x.niveau) b.append(el("span", { className: "celniv", textContent: `+${x.niveau}` }));
-    if (stuk) b.append(el("span", { className: "celkapot", textContent: "kapot" }));
     return b;
   }
   const slotNaam = (slot) => ({ wapen: "Wapen", schild: "Schild", helm: "Helm", pantser: "Borst", armen: "Armen", benen: "Benen", boven: "Boven", onder: "Broek", schoenen: "Schoenen", mantel: "Mantel", sieraad: "Sieraad" })[slot];
@@ -126,21 +125,21 @@ registreer("uitrusting", (id = null) => {
 
   // het gekozen ding (zoals een tooltip in een RPG)
   function detail(x) {
-    const it = itemVan(x), aan = draagt(x), stuk = kapot(save, x.uid), z = zeldzaamVan(x), naar = standaardVoor(it.slot);
+    const it = itemVan(x), aan = draagt(x), z = zeldzaamVan(x), naar = standaardVoor(it.slot);
     const doek = el("canvas", { className: "detbeeld" });
     draaitafel(doek, it.slot, lookExemplaar(save, x), { snel: 1.6 });
     // een eis (spel/skills.js): pas aantrekken als je skills hoog genoeg zijn
     const mist = aan ? [] : eisMist(save, it.eis);
     const knoppen = [
-      aan && !stuk && naar !== x.uid ? knop("Uittrekken", () => trekAan(exemplaar(save, naar)), { toets: "u" }) : null,
-      !aan && !stuk && !mist.length ? knop("Aantrekken", () => trekAan(x), { hoofd: true, toets: "enter" }) : null,
+      aan && naar !== x.uid ? knop("Uittrekken", () => trekAan(exemplaar(save, naar)), { toets: "u" }) : null,
+      !aan && !mist.length ? knop("Aantrekken", () => trekAan(x), { hoofd: true, toets: "enter" }) : null,
       !aan && mist.length ? knop(`Eerst ${mist.map((m) => `${m.naam} ${m.nodig}`).join(" en ")}`, null, { uit: true }) : null,
     ].filter(Boolean);
     const vp = kanVerkopen(x) ? verkoopPrijs(x) : 0;
-    return el("div", { className: `detail kistdetail${stuk ? " kapot" : ""}`, style: `--z:${z.kleur}` },
+    return el("div", { className: "detail kistdetail", style: `--z:${z.kleur}` },
       el("div", { className: "dkop" }, doek,
         el("div", { className: "dnaam" }, el("b", { textContent: it.naam, style: `color:${z.kleur}` }), el("small", { textContent: soortTekst(x) }),
-          el("div", { className: "dchips" }, stuk ? chip("kapot", "rood", "Laat het repareren bij de smid") : aan ? chip("draag je", "groen") : null,
+          el("div", { className: "dchips" }, aan ? chip("draag je", "groen") : null,
             it.eis ? chip(`vanaf ${eisTekst(it.eis)}`, mist.length ? "rood" : "groen", "Zo hoog moeten je skills zijn om dit te dragen") : null,
             vp ? chip(`waard ${vp}`, "", `Bij de ${it.winkel === "smid" ? "smid" : "kleermaakster"} krijg je hier ${vp} sestertii voor`) : null)),
         el("div", { className: "dknoppen" }, ...knoppen)),

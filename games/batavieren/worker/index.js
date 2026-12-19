@@ -43,7 +43,6 @@ import { begin, beoordeel, grootboekVan, metGrootboek, uniekeIn, Ongeldig } from
 import { aangevuld } from "../src/spel/grootboek.js";
 import { handel, Nee } from "../src/spel/handelingen.js";
 import { neem } from "../src/spel/inventaris.js";
-import { naGevecht, heelAan } from "../src/spel/winkel.js";
 import { geefXp, totaalLevel } from "../src/spel/skills.js";
 import { randomHex, sha256, gelijk, leesCode, pidVan, Fout, roep } from "./gemeen.js";
 import { raidRegels, tafelRegels } from "../src/data/modi/raid.regels.js";
@@ -112,7 +111,7 @@ export class Speler extends DurableObject {
     return boek ?? null;
   }
 
-  // Een handeling (kopen, verkopen, repareren, verven, aantrekken): dezelfde code als het spel,
+  // Een handeling (kopen, verkopen, verven, aantrekken): dezelfde code als het spel,
   // op het grootboek. Mag het niet, dan 422 (en het spel neemt de stand van de server over).
   async handel(token, soort, args) {
     await this.controleer(token);
@@ -155,7 +154,6 @@ export class Speler extends DurableObject {
     const spel = await this.ctx.storage.get("spel"); if (!spel) return null;
     const data = JSON.parse(spel.json), boek = await this.boek(data);
     const save = metGrootboek(data, boek);
-    if (strijder) naGevecht(save, strijder, heelAan(save));
     if (xp) geefXp(save, xp);
     tafelRegels(raid).verwerk(save, uit);
     const nieuw = grootboekVan(save), meta = await this.ctx.storage.get("meta");
@@ -419,7 +417,7 @@ async function api(req, env, pad, ctx) {
     if (env.RANGLIJST && b.lijst !== false) ctx.waitUntil(ranglijst(env).bij(pid, samenvatting(r.data, r.boek), r.sinds).catch(() => {}));
     return json({ uitkomst: r.uitkomst, weg: r.weg, boek: r.boek });
   }
-  // handelingen: kopen, verkopen, repareren, verven, aantrekken (spel/handelingen.js)
+  // handelingen: kopen, verkopen, verven, aantrekken (spel/handelingen.js)
   if (pad === "/api/handeling" && req.method === "POST") {
     const c = leesCode(req.headers.get("X-Code"));
     if (!c) throw new Fout(401, "Geen geldige code.");

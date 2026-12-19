@@ -10,7 +10,6 @@
 // in scripts/check.js te testen.
 import { bouwOpzet, soortVan, geldigeSleutel, uitkomstVan, geefOp } from "../src/data/gevechten.js";
 import { speelNa } from "../src/spel/naspel.js";
-import { naGevecht } from "../src/spel/winkel.js";
 import { xpVan, geefXp } from "../src/spel/skills.js";
 import { GROOTBOEK, grootboekVan, metGrootboek } from "../src/spel/grootboek.js";
 import { ITEM } from "../src/data/items.js";
@@ -28,7 +27,7 @@ export function begin(data, boek, gebied, n, seed, nu = Date.now()) {
   const save = metGrootboek(data, boek);
   if (!soortVan(gebied, n).mag(save)) throw new Ongeldig("Dat gevecht heb je (volgens de server) nog niet vrijgespeeld.");
   const { opzet, bron, aan, T } = bouwOpzet(save, gebied, n, seed);
-  // aan: wat je droeg (om de slijtage na afloop terug te schrijven); naakt: zonder uitrusting (proloog)
+  // aan: wat je droeg; naakt: zonder uitrusting (proloog)
   return { lopend: { gebied, n, opzet, save, aan, naakt: !!T?.naakt, t: nu }, antwoord: { opzet, bron } };
 }
 
@@ -38,11 +37,7 @@ export function beoordeel(lopend, boek, acties, { opgegeven = false, nu = Date.n
   const save = metGrootboek(lopend.save, boek);
   const voor = new Set((save.inventaris ?? []).map((x) => x.uid));
   const ai = lopend.opzet.strijders.filter((x) => x.besturing !== "speler").map((x) => x.id);
-  // slijtage aan je pantser, zoals het spel hem ook terugschrijft (schermen/gevecht.js: slijtage)
-  const slijt = (g) => { if (!lopend.naakt && lopend.aan && g?.s?.a) naGevecht(save, g.s.a, lopend.aan); };
   if (opgegeven || nu - lopend.t > MAX_DUUR) {
-    // opgegeven: wat er tot dan gebeurde, slijt wel
-    if (opgegeven && Array.isArray(acties)) { const g = speelNa(lopend.opzet, acties, { ai }); if (!g.fout) slijt(g); }
     geefOp(save, lopend.gebied, lopend.n);
     return { boek: grootboekVan(save), uitkomst: { klaar: true, gewonnen: false, opgegeven: true }, nieuw: [] };
   }
@@ -51,7 +46,6 @@ export function beoordeel(lopend, boek, acties, { opgegeven = false, nu = Date.n
   if (g.fout) throw new Ongeldig(`Dat gevecht klopt niet: ${g.fout}`);
   const uitkomst = uitkomstVan(g);
   if (!uitkomst.klaar) throw new Ongeldig("Dat gevecht is nog niet afgelopen.");
-  slijt(g);
   geefXp(save, xpVan(lopend.opzet, g.log, "a"));
   soortVan(lopend.gebied, lopend.n).verwerk(save, uitkomst);
   const nieuw = (save.inventaris ?? []).filter((x) => !voor.has(x.uid));

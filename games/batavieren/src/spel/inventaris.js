@@ -1,11 +1,10 @@
 // De inventaris: wat je bezit, als losse exemplaren. Een exemplaar is één echt ding met een eigen
 // staat; de soort ervan (naam, prijs, look, waarden) staat in de catalogus (data/items.js).
 //
-//   { uid, basis, duur?, verf?, niveau?, zeldzaam?, mods? }
+//   { uid, basis, verf?, niveau?, zeldzaam?, mods? }
 //     uid       uniek in je inventaris. Het eerste exemplaar van een soort heet zoals de soort
 //               ("leer"), een volgend krijgt een volgnummer ("leer~3"): basisVan(uid) werkt altijd.
 //     basis     het item-id uit de catalogus
-//     duur      wat er nog van over is (alleen pantser dat slijt; weggelaten = heel)
 //     verf      eigen kleuren (alleen wat je kunt verven), zie STANDAARD_VERF
 //     niveau    0..MAX_NIVEAU: opgewaardeerd bij de smid (later), maakt het sterker (zie waarden)
 //     zeldzaam  zie ZELDZAAM (later: gevonden of uniek spul)
@@ -96,8 +95,7 @@ function zorgGratis(save) {
 export const kanVerkopen = (x) => !x.los && (itemVan(x)?.prijs ?? 0) > 0;
 export function verkoopPrijs(x) {
   const it = itemVan(x); if (!it?.prijs) return 0;
-  const P = PANTSER[it.look.id], heel = P && !P.vast && x.duur != null ? x.duur / P.duur : 1;
-  return Math.max(1, Math.round(it.prijs * 0.33 * (0.5 + heel / 2) * (1 + (x.niveau ?? 0) * 0.25)));
+  return Math.max(1, Math.round(it.prijs * 0.33 * (1 + (x.niveau ?? 0) * 0.25)));
 }
 export function verkoop(save, uid) {
   const x = save.inventaris.find((x) => x.uid === uid); if (!x || !kanVerkopen(x)) return 0;
@@ -120,14 +118,11 @@ export function waarden(x) {
   const n = Math.min(MAX_NIVEAU, x.niveau ?? 0);
   if (n) {
     if (w.wapen) w.wapen.schade = w.wapen.schade.map((v) => Math.round(v * (1 + 0.08 * n)));
-    if (w.pantser) { for (const k in w.pantser.weer) w.pantser.weer[k] = Math.round(w.pantser.weer[k] * (1 + 0.08 * n) * 10) / 10; if (w.pantser.duur) w.pantser.duur = Math.round(w.pantser.duur * (1 + 0.1 * n)); }
+    if (w.pantser) { for (const k in w.pantser.weer) w.pantser.weer[k] = Math.round(w.pantser.weer[k] * (1 + 0.08 * n) * 10) / 10}
   }
   for (const m of w.mods) MODS[m.id]?.pas?.(w, m);
   return w;
 }
-// Hoe heel een exemplaar is (alleen pantser dat slijt; anders null).
-export const maxDuur = (x) => { const P = waarden(x)?.pantser; return P && !P.vast ? P.duur : null; };
-export const duurVanX = (x) => { const m = maxDuur(x); return m == null ? null : Math.min(m, x.duur ?? m); };
 
 // ---- verf
 // Het oude verf-object ({ boven, trim, onder, mantel, schild, schild2, patroon }) van wat je
@@ -149,7 +144,6 @@ export function naarExemplaren(save) {
   for (const id of new Set(save.bezit ?? [])) {
     if (!ITEM[id] || isLeeg(id)) continue;
     const x = geef(save, id);
-    if (save.slijt?.[id] != null) x.duur = save.slijt[id];
     if (x.verf) for (const [oud, [cat, veld]] of Object.entries(OUDE_VERF)) if (cat === ITEM[id].kleur && oudeVerf[oud]) x.verf[veld] = oudeVerf[oud];
   }
   delete save.bezit; delete save.slijt; delete save.verf;
@@ -159,6 +153,7 @@ export function naarExemplaren(save) {
 // De inventaris aanvullen en wat je draagt nakijken (na laden, migratie of een save van de server).
 export function vulInventaris(save) {
   naarExemplaren(save);
+  for (const x of save.inventaris) delete x.duur;      // slijtage bestaat niet meer: pantser is na elk gevecht weer heel
   zorgGratis(save);
   save.aan ??= { ...STANDAARD_AAN };
   for (const slot of SLOTS) {

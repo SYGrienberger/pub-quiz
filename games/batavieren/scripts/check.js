@@ -3,7 +3,7 @@
 // en met skill-levels en betere uitrusting uit het kamp lukt dat wel.
 import fs from "node:fs";
 import { maakStrijder, tegenStrijder, WAPENS, PANTSER, ZONES, bescherming } from "../src/spel/regels.js";
-import { maakGevecht, doe, opties, afstand, vijanden } from "../src/spel/strijd.js";
+import { maakGevecht, doe, opties, afstand, vijanden, trefkans, FOCUS, OPEN } from "../src/spel/strijd.js";
 import { kiesActie } from "../src/spel/ai.js";
 import { toeval } from "../src/spel/toeval.js";
 import { speelNa, stand } from "../src/spel/naspel.js";
@@ -12,7 +12,7 @@ import { VAARDIGHEDEN } from "../src/spel/vaardigheden.js";
 import { WAPENSOORTEN } from "../src/spel/regels.js";
 import { MONSTERS } from "../src/data/monsters.js";
 import { vrijTegen, vrijGroei } from "../src/data/vrijspel.js";
-import { ITEM, ITEMS, vulAan, vechtwaarden, lookUitrusting, naGevecht, heelAan, kapot, reparatiePrijs, repareer } from "../src/spel/winkel.js";
+import { ITEM, ITEMS, vulAan, vechtwaarden, lookUitrusting, heelAan } from "../src/spel/winkel.js";
 import { geef, verkoop, waarden, exemplaar, heeft, verfVan, basisVan } from "../src/spel/inventaris.js";
 import { xpVan, geefXp, levelVan, XP_VOOR, vanTraining, totaalLevel, MAX_LEVEL, SKILLS, levels, migreerXp, eisMist, aanpassingenOp, strijdniveau } from "../src/spel/skills.js";
 import { handel, Nee } from "../src/spel/handelingen.js";
@@ -144,25 +144,54 @@ if (vrij0 < 25 || vrij0 > 75) faal("vrij spel in Noviomagus is niet vergelijkbaa
   const d = Object.fromEntries(["gladius", "spatha", "knots", "vleugel", "framea"].map((w) => [w, gem(w)]));
   console.log(`  gemiddelde klap op lorica + galea: ${Object.entries(d).map(([w, v]) => `${w} ${v.toFixed(1)}`).join(", ")}`);
   if (d.vleugel <= d.gladius) faal("een vleugelknots doet tegen lorica niet meer dan een gladius");
-  // pantser slijt en valt eraf
-  const g = duel(A({ naam: "A", wapen: "vleugel", kracht: 6, beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: { pantser: { id: "leer" } } }, { x: 4 }));
-  let af = false;
-  for (let i = 0; i < 80 && !af; i++) { g.beurt = "a"; g.s.a.sta = 99; af = doe(g, "zwaar").some((e) => e.type === "pantserweg"); }
-  if (!af) faal("pantser valt er nooit af");
-  if (g.s.b.stukken.length) faal("afgevallen pantser zit er nog");
-  // slijtage gaat mee naar het kamp; kapot pantser telt niet en de smid repareert het
-  const s = vulAan({}); s.aan.pantser = geef(s, "leer").uid;
-  naGevecht(s, { stukken: [] }); if (!kapot(s, "leer")) faal("afgevallen pantser is na het gevecht niet kapot");
-  const ijzer = (st) => st.filter((p) => !p.vast);
-  if (ijzer(vechtwaarden(s, heelAan(s)).stukken).length) faal("kapot pantser beschermt nog");
-  if (reparatiePrijs(s, "leer") !== Math.ceil(ITEM.leer.prijs / 2)) faal("reparatie van kapot pantser kost niet de helft");
-  repareer(s, "leer"); if (kapot(s, "leer") || ijzer(vechtwaarden(s).stukken).length !== 1) faal("repareren werkt niet");
-  // zones tellen op tot 1, elk stuk dekt een bestaande zone, en pantser deukt eerst zichtbaar voor het eraf valt
+  // pantser houdt 1 of 2 klappen stevig vast en valt er dan af (gemikt op de romp, met een gladius)
+  const raakRomp = (g) => { let n = 0, af = false; for (let i = 0; i < 80 && !af; i++) { g.beurt = "a"; g.s.a.sta = 99; g.s.a.reeks = 0; const ev = doe(g, { type: "normaal", zone: "romp" }); if (ev.some((e) => e.type === "aanval" && e.raak && e.stuk)) n++; af = ev.some((e) => e.type === "pantserweg"); } return [af, n]; };
+  {
+    const g = duel(A({ naam: "A", wapen: "gladius", kracht: 6, beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: { pantser: { id: "leer" } } }, { x: 4 }));
+    const [af, n] = raakRomp(g);
+    if (!af || n !== 1) faal(`leer valt er niet na één klap af (${n})`);
+    if (g.s.b.stukken.some((p) => !p.vast)) faal("afgevallen pantser zit er nog");
+    const g2 = duel(A({ naam: "A", wapen: "gladius", kracht: 6, beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: { pantser: { id: "lorica" } } }, { x: 4 }));
+    const [af2, n2] = raakRomp(g2);
+    if (!af2 || n2 !== 2) faal(`een lorica houdt geen twee klappen (${n2})`);
+    const g3 = duel(A({ naam: "A", wapen: "hamer", kracht: 6, beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: { pantser: { id: "lorica" } } }, { x: 4 }));
+    const [, n3] = raakRomp(g3);
+    if (n3 !== 1) faal(`een hamer slaat een lorica niet in één keer kapot (${n3})`);
+  }
+  // na het gevecht is alles weer heel: er is geen slijtage meer
+  {
+    const s = vulAan({}); s.aan.pantser = geef(s, "leer").uid;
+    if (vechtwaarden(s, heelAan(s)).stukken.filter((p) => !p.vast).length !== 1) faal("pantser doet niet mee na een gevecht");
+  }
+  // mikken: op het hoofd is lastiger te raken maar doet meer; zonder helm nog meer
+  {
+    const g = duel(A({ x: 3 }), maakStrijder({ id: "b", team: "b", naam: "B", x: 4 }));
+    if (!(trefkans(g, g.s.a, g.s.b, "normaal", "hoofd") < trefkans(g, g.s.a, g.s.b, "normaal", "romp"))) faal("op het hoofd mikken is niet lastiger dan op de romp");
+    const gem = (helm) => { let t = 0, n = 0; for (let i = 0; i < 3000; i++) { const g = duel(A({ wapen: "gladius", beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: helm ? { helm: { id: "galea" } } : {} }, { x: 4 })); const e = doe(g, { type: "normaal", zone: "hoofd" }).find((e) => e.type === "aanval" && e.raak); if (e) { t += e.schade; n++; if (e.zone !== "hoofd") faal("de klap valt niet waar je op mikt"); } } return t / n; };
+    const met = gem(true), zonder = gem(false);
+    console.log(`  op het hoofd: ${met.toFixed(1)} met galea, ${zonder.toFixed(1)} zonder`);
+    if (zonder < met * 1.5) faal("zonder helm doet een klap op het hoofd niet veel meer");
+  }
+  // verdedigen geeft alleen adem als niemand je raakt
+  {
+    const g = duel(A({ x: 3, sta: 60 }), maakStrijder({ id: "b", team: "b", naam: "B", x: 4, beh: 30 }));
+    g.s.a.sta = 20; doe(g, "verdedig"); doe(g, "uitdagen");
+    const rustig = doe(g, "uitdagen").find((e) => e.type === "herstel" && e.adem);
+    if (!rustig) faal("verdedigen zonder geraakt te worden geeft geen adem");
+    let geraakt = 0, adem = 0;
+    for (let i = 0; i < 200; i++) {
+      const h = duel(A({ x: 3 }), maakStrijder({ id: "b", team: "b", naam: "B", x: 4, beh: 30 }));
+      h.s.a.sta = 20; doe(h, "verdedig"); const raak = doe(h, "normaal").some((e) => e.type === "aanval" && e.raak && e.wie === "b"); const kreeg = doe(h, "uitdagen").some((e) => e.type === "herstel" && e.adem);
+      if (raak) { geraakt++; if (kreeg) adem++; }
+    }
+    if (!geraakt || adem) faal(`wie geraakt wordt terwijl hij verdedigt, krijgt toch adem (${adem}/${geraakt})`);
+  }
+  // zones tellen op tot 1, elk stuk dekt een bestaande zone, en zwaar pantser deukt eerst zichtbaar voor het eraf valt
   if (Math.abs(Object.values(ZONES).reduce((t, z) => t + z.kans, 0) - 1) > 1e-9) faal("de kansen van de zones tellen niet op tot 1");
   for (const [id, P] of Object.entries(PANTSER)) for (const z of Object.keys(P.dekt)) if (!ZONES[z]) faal(`${id} dekt een onbekende zone ${z}`);
   for (const i of ITEMS) if (PANTSER[i.look.id] && !PANTSER[i.look.id].vast && !ITEM[`geen-${i.slot}`]) faal(`slot ${i.slot} heeft geen "geen-${i.slot}" (nodig als het kapot is)`);
   {
-    const g2 = duel(A({ naam: "A", wapen: "hamer", kracht: 6, beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: { pantser: { id: "lorica" } } }, { x: 4 }));
+    const g2 = duel(A({ naam: "A", wapen: "gladius", kracht: 6, beh: 30, x: 3 }), tegenStrijder({ ...legionair, uitrusting: { pantser: { id: "lorica" } } }, { x: 4 }));
     let deuk = false; for (let i = 0; i < 200 && g2.s.b.stukken.length; i++) { g2.beurt = "a"; g2.s.a.sta = 99; deuk ||= doe(g2, "zwaar").some((e) => e.deuk); }
     if (!deuk) faal("pantser deukt niet zichtbaar voordat het eraf valt");
   }
@@ -190,17 +219,16 @@ if (vrij0 < 25 || vrij0 > 75) faal("vrij spel in Noviomagus is niet vergelijkbaa
     const oud = migreer({ v: 3, ch: { naam: "Oud" }, goud: 5, bezit: ["framea", "rond", "tuniek", "ruit", "sandalen", "leer", "kap", "mantel"], aan: { wapen: "framea", schild: "rond", pantser: "leer", helm: "kap", boven: "tuniek", onder: "ruit", schoenen: "sandalen", mantel: "mantel", sieraad: "geen-sieraad" },
       slijt: { leer: 12 }, verf: { boven: "#b8323a", trim: "#2e2a30", onder: "#d9b44a", mantel: "#2f5d8a", schild: "#6a3f8a", schild2: "#e4dcc6", patroon: "kruis" }, voortgang: { woud: 4 } });
     if (oud.v !== VERSIE || !oud.vlaggen || !oud.overleven || oud.bezit || oud.slijt || oud.verf) faal("migratie naar de nieuwste versie mist vlaggen/overleven of laat bezit/slijt/verf staan");
-    if (exemplaar(oud, oud.aan.pantser)?.duur !== 12) faal("migratie: de slijtage van het pantser is weg");
+    if (exemplaar(oud, oud.aan.pantser)?.duur != null) faal("migratie: oude slijtage blijft in de save staan");
     if (oud.aan.armen !== "geen-armen" || oud.aan.helm !== "kap") faal("migratie: aan klopt niet meer");
     const v = verfVan(oud);
     if (v.boven !== "#b8323a" || v.trim !== "#2e2a30" || v.mantel !== "#2f5d8a" || v.schild2 !== "#e4dcc6" || v.patroon !== "kruis") faal("migratie: de kleuren zijn weg");
     if (migreer(JSON.parse(JSON.stringify(oud))).inventaris.length !== oud.inventaris.length) faal("nog eens migreren verandert de inventaris");
-    // twee keer hetzelfde: twee exemplaren, elk met eigen kleur en slijtage
+    // twee keer hetzelfde: twee exemplaren, elk met eigen kleur
     const tweede = geef(oud, "leer");
     if (tweede.uid === oud.aan.pantser || basisVan(tweede.uid) !== "leer") faal("tweede exemplaar heeft geen eigen uid");
-    oud.aan.pantser = tweede.uid; naGevecht(oud, { stukken: [] });
-    if (exemplaar(oud, "leer").duur !== 12 || tweede.duur !== 0) faal("slijtage komt op het verkeerde exemplaar");
-    // verkopen: een derde (beschadigd minder), wat je droeg gaat uit, gratis spul blijf je houden
+    oud.aan.pantser = tweede.uid;
+    // verkopen: een derde, wat je droeg gaat uit, gratis spul blijf je houden
     const goud = oud.goud, kreeg = verkoop(oud, tweede.uid);
     if (kreeg < 1 || kreeg > ITEM.leer.prijs / 3 || oud.goud !== goud + kreeg) faal(`verkopen geeft ${kreeg} goud`);
     if (oud.aan.pantser !== "geen-pantser") faal("verkocht pantser draag je nog");
@@ -374,6 +402,28 @@ for (const baan of [11, 13]) console.log(`  nieuwe strijder tegen ${STAD[1].naam
   if (l < 35 || l > 90) faal("de missie twee tegen twee is niet in balans");
   if (d < 15 || d > 70) faal("de draak (met Ursus) is niet in balans");
 }
+// ---- missers: focus bouwt op tot de volgende treffer, wie mist staat open, wie verdedigt slaat terug
+{
+  let focusOp = 0, focusWeg = 0, tegen = 0, openRaak = 0;
+  for (let i = 0; i < 300; i++) {
+    const g = duel(A({ hp: 60, sta: 60, x: 3 }), maakStrijder({ id: "b", team: "b", naam: "B", hp: 60, sta: 60, x: 4 }));
+    while (!g.klaar && g.log.length < 400) {
+      const wie = g.s[g.beurt], voor = wie.focus ?? 0;
+      for (const e of doe(g, kiesActie(g, g.beurt))) {
+        if (e.type === "aanval" && !e.raak && e.focus && e.wie === wie.id) { if (e.focus !== Math.min(FOCUS.max, voor + 1)) faal("focus loopt niet op na een misser"); focusOp++; }
+        if (e.type === "aanval" && e.raak && e.metFocus) { if (g.s[e.wie].focus) faal("focus blijft na een treffer"); focusWeg++; }
+        if (e.type === "tegenaanval") tegen++;
+        if (e.type === "aanval" && e.raak && e.open) openRaak++;
+      }
+    }
+  }
+  if (!focusOp || !focusWeg || !tegen || !openRaak) faal(`missers doen niets: focus ${focusOp}/${focusWeg}, tegenaanvallen ${tegen}, raak op open ${openRaak}`);
+  const g = duel(A({ x: 3 }), maakStrijder({ id: "b", team: "b", naam: "B", x: 4 })), a = g.s.a, b = g.s.b, k = trefkans(g, a, b, "normaal");
+  a.focus = 2; b.open = true;
+  if (Math.abs(trefkans(g, a, b, "normaal") - Math.min(0.95, k + 2 * FOCUS.kans + OPEN.kans)) > 1e-9) faal("focus en open tellen niet mee in de trefkans");
+  console.log(`  missers: ${focusOp} keer focus erbij, ${focusWeg} treffers met focus, ${tegen} tegenaanvallen, ${openRaak} treffers in een opening`);
+}
+
 // ---- de server als scheidsrechter (worker/scheidsrechter.js): dezelfde opzet en beloning als het spel
 {
   const { bouwOpzet: _b, soortVan, uitkomstVan } = await import("../src/data/gevechten.js");
@@ -396,7 +446,6 @@ for (const baan of [11, 13]) console.log(`  nieuwe strijder tegen ${STAD[1].naam
       const g = speel(antwoord.opzet, 50 + i);
       // het spel rekent zelf
       const eigen = metGrootboek(data, boek);
-      if (!lopend.naakt) naGevecht(eigen, g.s.a, lopend.aan);
       geefXp(eigen, xpVan(g.opzet, g.log, "a"));
       soortVan(gebied, n).verwerk(eigen, uitkomstVan(g));
       // de server speelt na
@@ -527,7 +576,7 @@ for (const baan of [11, 13]) console.log(`  nieuwe strijder tegen ${STAD[1].naam
   if (tafelRegels("duel").magMee(speler(3)) !== true || tafelRegels("duel").magMee({ ...speler(3), voortgang: { woud: 4, noviomagus: 2 } })) faal("tweegevechten: wie mag meedoen klopt niet");
   console.log(`  tweegevechten: de uitdager wint ${Math.round(winA / 2)}%, de sterkere ${Math.round(sterkWint / 2)}%`);
 }
-// ---- handelingen (spel/handelingen.js): kopen, verkopen, repareren, verven, aantrekken; spel en server gelijk
+// ---- handelingen (spel/handelingen.js): kopen, verkopen, verven, aantrekken; spel en server gelijk
 {
   const basis = () => vulAan({ ch: { naam: "H" }, voortgang: { woud: 4, noviomagus: 2 }, goud: 200 });
   const a = basis(), b = basis();
@@ -661,7 +710,7 @@ for (const baan of [11, 13]) console.log(`  nieuwe strijder tegen ${STAD[1].naam
     while (!g.klaar && g.log.length < 1500) { const x = g.s[g.beurt]; doe(g, x.besturing === "speler" ? kiesActie({ ...g, rndAi: r }, x.id) : kiesActie(g, x.id)); }
     gebruikt += g.log.filter((a) => a.wie === "a" && VAARDIGHEDEN[a.type]?.set).length;
     const eigen = mg(data, bk);
-    naGevecht(eigen, g.s.a, lopend.aan); geefXp(eigen, xpVan(g.opzet, g.log, "a")); soortVan("noviomagus", 1).verwerk(eigen, uitkomstVan(g));
+    geefXp(eigen, xpVan(g.opzet, g.log, "a")); soortVan("noviomagus", 1).verwerk(eigen, uitkomstVan(g));
     const norm = (b) => JSON.stringify({ ...b, vlaggen: Object.keys(b.vlaggen ?? {}).sort() });
     if (norm(beoordeel(lopend, bk, g.log).boek) === norm(gv(eigen))) gelijk++;
   }

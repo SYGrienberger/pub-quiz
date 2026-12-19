@@ -182,6 +182,20 @@ input.naam { font: 14px var(--font-pix); width: 100%; padding: 10px 12px; backgr
 .t-hout .naam { font-size: 6px; color: #fff; margin: 1px 0 4px; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .t-hout .hp { margin-bottom: 3px; }
 .spelhud .rij .tekens { display: flex; gap: 1px; align-items: center; }
+.spelhud .rij.staat { min-height: 9px; gap: 4px; font-size: 6px; }
+.spelhud .staat .focus { display: flex; gap: 1px; align-items: center; color: #ffd84a; }
+.spelhud .staat .focus b { margin-left: 2px; }
+.spelhud .staat .open { color: #fff; background: #c8323a; padding: 1px 2px; animation: knipper 0.8s steps(2) infinite; }
+.spelhud .staat .combo { color: #2b1b17; background: #ffd84a; padding: 1px 2px; }
+.spelhud .staat .reeks { color: #ffd84a; }
+/* mikken: hoofd, romp, armen, benen (bovenin de aanvalslijst en op het pult) */
+.mik { display: flex; gap: 2px; justify-content: stretch; }
+.mik .mikz { flex: 1; font: inherit; font-size: 6px; padding: 3px 2px; background: #3a2420; color: #e8dcc0; border: 1px solid #2b1b17; cursor: pointer; }
+.mik .mikz.aan { background: #ffd84a; color: #2b1b17; }
+.mik.pmik .mikz { font-size: calc(var(--pix, 8px) * 0.7); padding: 6px 2px; }
+/* wat een tegenstander van plan is, boven zijn hoofd */
+.voornemen { position: absolute; transform: translateX(-50%); white-space: nowrap; pointer-events: none; font-size: 8px; color: #fff; background: rgba(20, 12, 10, 0.78); border: 1px solid #ffd84a; padding: 2px 4px; text-shadow: 1px 1px #2b1b17; }
+.voornemen.dreig { border-color: #ff5a4a; color: #ffd0c8; }
 .spelhud .nr { font-weight: normal; font-size: 7px; color: #fff; margin-left: 4px; white-space: nowrap; letter-spacing: -0.5px; }
 .spelhud .nr small { font-size: 5px; color: #f3e6cc; opacity: 0.85; }
 .spelhud .hp .nr { color: #ffd0c8; } .spelhud .sta .nr { color: #ffe9a8; }

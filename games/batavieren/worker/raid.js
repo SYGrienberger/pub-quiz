@@ -162,7 +162,7 @@ export class Raid extends DurableObject {
   async einde() {
     const T = this.T;
     this.iedereen({ type: "klaar", winnaar: T.uitkomst.winnaar, opgegeven: T.uitkomst.opgegeven });
-    // elke speler: het grootboek bij (en de ranglijst), met xp en slijtage zoals het spel ze ook
+    // elke speler: het grootboek bij (en de ranglijst), met xp zoals het spel die ook
     // rekent. Wie opgaf, krijgt niets (zijn spel deed dat ook niet).
     const g = this.gevecht();
     for (const s of T.spelers) {

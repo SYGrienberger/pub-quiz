@@ -8,7 +8,7 @@
 // vaardigheden) en OVERIG (schop/verdedig/uitdagen/rust). Vaardigheden komen uit de opties van de
 // motor (o[id].vaardigheid), dus een nieuwe vaardigheid staat er vanzelf.
 
-import { AANVALLEN } from "../spel/regels.js";
+import { AANVALLEN, ZONES } from "../spel/regels.js";
 import { px, ICON, AMFORA } from "./pixel.js";
 import { toonToets } from "../kern/toetsen.js";
 
@@ -30,9 +30,27 @@ export function amfora(level, k) {
 }
 export const kosten = (n, k = 0.8) => Array.from({ length: n }, () => px("bliksem", k)).join("");
 
+// Woede (een ster per misser, zie FOCUS in spel/strijd.js), COMBO (drie keer raak: je volgende aanval
+// telt als zwaar) en OPEN (hij miste: raak hem nu).
+export function staat(s, hout) {
+  const f = s.focus ?? 0, o = hout ? ' class="o"' : "";
+  return (f ? `<span class="focus" title="Woede: +${f * 8}% trefkans en meer kans op kritiek bij je volgende klap">${Array.from({ length: f }, () => px("ster", 0.8)).join("")}<b${o}>WOEDE</b></span>` : "")
+    + ((s.reeks ?? 0) >= 3 ? `<span class="combo" title="Drie keer raak: je volgende aanval telt als een zware klap"><b${o}>COMBO</b></span>` : (s.reeks ?? 0) > 0 ? `<span class="reeks" title="Treffers op rij (bij 3: combo)"><b${o}>${s.reeks}×</b></span>` : "")
+    + (s.open ? `<span class="open" title="Open na een misser: makkelijker en harder te raken"><b${o}>OPEN</b></span>` : "");
+}
+// Waar je op mikt: een rij met de zones (kies({ mik })); de gekozen staat aan.
+export function mikRij(kies, cls = "mik") {
+  const rij = el("div", cls);
+  const knoppen = Object.entries(ZONES).map(([id, Z]) => { const b = el("button", "mikz", Z.naam.toUpperCase()); b.dataset.zone = id;
+    b.title = `Mik op ${Z.naam.toLowerCase()}: ${Z.mik > 0 ? `+${Math.round(Z.mik * 100)}% raak` : Z.mik < 0 ? `${Math.round(Z.mik * 100)}% raak` : "gewone kans"}, ${Z.maal > 1 ? `×${Z.maal} schade` : Z.maal < 1 ? `×${Z.maal} schade` : "gewone schade"} (toets Z wisselt)`;
+    b.onclick = (e) => { e.stopPropagation(); kies({ mik: id }); }; return b; });
+  rij.append(...knoppen);
+  return { rij, zet: (zone) => knoppen.forEach((b) => b.classList.toggle("aan", b.dataset.zone === zone)) };
+}
+
 // ---------------------------------------------------------------- HUD + knoppen
 const el = (tag, cls, html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
-export const OVERIG = [["schop", "SCHOP", "voet", "duw 2 vakken"], ["verdedig", "VERDEDIG", "schild", `+10${px("bliksem", 0.8)}`], ["uitdagen", "UITDAGEN", "roep", px("duim", 0.8)], ["rust", "RUST", "rust", `+25${px("bliksem", 0.8)}`]];
+export const OVERIG = [["schop", "SCHOP", "voet", "duw 2 vakken"], ["verdedig", "VERDEDIG", "schild", `+10${px("bliksem", 0.8)} als niemand je raakt`], ["uitdagen", "UITDAGEN", "roep", px("duim", 0.8)], ["rust", "RUST", "rust", `+25${px("bliksem", 0.8)}`]];
 export const SNELHEID = { snel: 1, normaal: 2, zwaar: 3 };
 // De vaardigheden in de opties van de motor, in volgorde: [[id, o], …]
 export const vaardigheden = (o) => Object.entries(o ?? {}).filter(([, x]) => x.vaardigheid);
@@ -49,8 +67,8 @@ export function maakHud(stage, { thema, publiekNaam = "PUBLIEK", kies, knoplaag 
   const kant = (w) => {
     const h = el("div", `zij ${w} ${hout ? "plank" : "vaandel"}`);
     h.innerHTML = hout
-      ? `<div class="kader"><canvas class="portret"></canvas></div><div class="info"><div class="naam o"></div><div class="rij hp"><span class="tekens"></span><b class="nr o"></b></div><div class="rij sta"><span class="tekens"></span><b class="nr o"></b></div></div>`
-      : `<div class="naam o"></div><div class="vrij"><div class="kruik"></div><div class="info"><div class="rij hp"><span class="tekens">${px("hart", 1)}</span><b class="nr dik o"></b></div><div class="rij sta"><span class="tekens"></span><b class="nr o"></b></div></div></div>`;
+      ? `<div class="kader"><canvas class="portret"></canvas></div><div class="info"><div class="naam o"></div><div class="rij hp"><span class="tekens"></span><b class="nr o"></b></div><div class="rij sta"><span class="tekens"></span><b class="nr o"></b></div><div class="rij staat"></div></div>`
+      : `<div class="naam o"></div><div class="vrij"><div class="kruik"></div><div class="info"><div class="rij hp"><span class="tekens">${px("hart", 1)}</span><b class="nr dik o"></b></div><div class="rij sta"><span class="tekens"></span><b class="nr o"></b></div><div class="rij staat"></div></div></div>`;
     laag.append(h); return h;
   };
   const Z = { a: kant("a"), b: kant("b") };
@@ -91,9 +109,11 @@ export function maakHud(stage, { thema, publiekNaam = "PUBLIEK", kies, knoplaag 
     if (TOETS[id]) { toonToets(b, TOETS[id]); b.title ||= `Toets ${TOETS[id]}`; }
     return b;
   }
+  const M = mikRij(kies);
   function vulLijsten() {
-    L.aanval.replaceChildren(...Object.entries(AANVALLEN).map(([id, A]) =>
-      regel(id, A.naam.toUpperCase(), hout ? "" : px("vuist", 1.1), `${Math.round(opties[id].kans * 100)}% ${kosten(SNELHEID[id])}`, opties[id])),
+    M.zet(opties.mik);
+    L.aanval.replaceChildren(M.rij, ...Object.entries(AANVALLEN).map(([id, A]) =>
+      regel(id, A.naam.toUpperCase() + (opties[id].combo ? " · COMBO" : ""), hout ? "" : px("vuist", 1.1), `${Math.round(opties[id].kans * 100)}% ${kosten(SNELHEID[id])}`, opties[id])),
       ...vaardigheden(opties).map(([id, o], i) => {
         const b = regel(id, o.naam.toUpperCase(), px(o.icoon ?? "bliksem", 1.1), `${o.kost}${px("bliksem", 0.8)}`, o);
         b.classList.add("vaardig"); b.title = `${o.uitleg ?? ""} (toets ${4 + i})`; if (i < 6) toonToets(b, String(4 + i)); return b;
@@ -117,7 +137,7 @@ export function maakHud(stage, { thema, publiekNaam = "PUBLIEK", kies, knoplaag 
     bij(g) {
       for (const w of ["a", "b"]) {
         const s = g[w], z = Z[w];
-        const sleutel = `${s.naam}|${s.hp}|${s.maxHp}|${s.sta}|${s.maxSta}`;
+        const sleutel = `${s.naam}|${s.hp}|${s.maxHp}|${s.sta}|${s.maxSta}|${s.focus ?? 0}|${s.open ? 1 : 0}|${s.reeks ?? 0}`;
         if (laatst[w] === sleutel) continue;
         const voor = laatst[w]?.split("|").map(Number);
         laatst[w] = sleutel;
@@ -128,6 +148,7 @@ export function maakHud(stage, { thema, publiekNaam = "PUBLIEK", kies, knoplaag 
         z.querySelector(".sta .tekens").innerHTML = bliksems(s.sta, s.maxSta, hout ? 0.9 : 0.8);
         zetGetal(z.querySelector(".hp .nr"), s.hp, s.maxHp, voor?.[1]);
         zetGetal(z.querySelector(".sta .nr"), s.sta, s.maxSta, voor?.[3]);
+        z.querySelector(".staat").innerHTML = staat(s, hout);
       }
       const p = g.publiek;
       if (hout) {

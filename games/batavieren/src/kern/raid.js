@@ -3,7 +3,7 @@
 //   const v = await maakRaid(id)            -> lobbycode (en dan verbind(lobby))
 //   const v = verbind(lobby, { bij })      bij(m): elk bericht (lobby, start, klaar, fout); v.bij = f vervangt hem
 //   v.start()                              de host begint
-//   v.zet(actie)                           jouw zet ({ type, doel })
+//   v.zet(actie)                           jouw zet ({ type, doel, zone? })
 //   await v.volgende()                     de volgende actie in het gevecht (van wie dan ook, in volgorde)
 //   v.weg()                                de lobby verlaten / de verbinding sluiten (in een tweegevecht: opgeven)
 //

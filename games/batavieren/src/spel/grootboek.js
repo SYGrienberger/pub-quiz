@@ -1,7 +1,7 @@
 // Het grootboek: de delen van de save die de server zelf bijhoudt, omdat ze je sterker maken of
 // op de ranglijst staan. De server past ze alleen aan met dezelfde code als het spel:
-//   gevechten   worker/scheidsrechter.js (naspelen, beloning, slijtage, xp)
-//   handelingen spel/handelingen.js (kopen, verkopen, repareren, verven, aantrekken)
+//   gevechten   worker/scheidsrechter.js (naspelen, beloning, xp)
+//   handelingen spel/handelingen.js (kopen, verkopen, verven, aantrekken)
 //   raids       worker/raid.js
 // De rest van de save (naam en uiterlijk, waar je bent, wat je al zag) is van de speler zelf.
 //

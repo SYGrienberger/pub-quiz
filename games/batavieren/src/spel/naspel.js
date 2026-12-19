@@ -28,4 +28,4 @@ export function speelNa(opzet, acties, { ai = [] } = {}) {
 }
 
 // Een korte vingerafdruk van hoe een gevecht ervoor staat (om twee gevechten te vergelijken).
-export const stand = (g) => JSON.stringify({ k: g.klaar, r: g.ronde, p: g.publiek, s: Object.values(g.s).map((x) => [x.id, x.hp, x.sta, x.x, x.stukken.map((st) => st.duur)]) });
+export const stand = (g) => JSON.stringify({ k: g.klaar, r: g.ronde, p: g.publiek, s: Object.values(g.s).map((x) => [x.id, x.hp, x.sta, x.x, x.stukken.map((st) => st.over)]) });

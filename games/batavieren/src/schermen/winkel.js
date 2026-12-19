@@ -1,8 +1,8 @@
 // Een winkel in het kamp: je loopt naar binnen, de verkoper staat achter de toonbank en zegt
 // iets (met stem). Rechts de afdelingen, links de waren als ronddraaiende tegels; tik erop om
 // het te passen en te zien wat er verandert. Wat je koopt wordt een exemplaar in je inventaris
-// (spel/inventaris.js): je kunt het verkopen (voor een derde) en hetzelfde nog eens kopen. Bij de
-// smid kun je pantser laten repareren; verven (afdeling Verf) is gratis en per exemplaar.
+// (spel/inventaris.js): je kunt het verkopen (voor een derde) en hetzelfde nog eens kopen. Verven
+// (afdeling Verf) is gratis en per exemplaar.
 // ga("winkel", gebiedId, "smid" | "kleermaker")
 import { isApp } from "../kern/app.js";
 import { el, tween, wait, app } from "../kern/dom.js";
@@ -10,7 +10,7 @@ import { registreer, ga, bijVertrek } from "../kern/schermen.js";
 import { save, bewaar } from "../kern/opslag.js";
 import { podium, figuur, startLoop, naarPose, loop_, lookSpeler, wisselLook } from "../kern/podium.js";
 import { PATTERNS } from "../spel/figuur.js";
-import { ITEM, TABS, VERF, inWinkel, heelAan, kapot, reparatiePrijs } from "../spel/winkel.js";
+import { ITEM, TABS, VERF, inWinkel, heelAan } from "../spel/winkel.js";
 import { eisMist, eisTekst } from "../spel/skills.js";
 import { exemplaar, exemplarenVan, basisVan, isLeeg, kanVerkopen, verkoopPrijs, zeldzaamVan } from "../spel/inventaris.js";
 import { handel, Nee } from "../kern/handel.js";
@@ -111,12 +111,12 @@ registreer("winkel", (gebiedId, soort) => {
     kies = (kies && lijst.find((i) => i.id === kies.id)) ?? lijst.find(draagt) ?? lijst[0];
     P.kop(afd().naam.toUpperCase());
     const tegels = lijst.map((it) => {
-      const x = mijn(it), n = exemplarenVan(save, it.id).length, heb = !!x || isLeeg(it.id), aan = draagt(it), stuk = !!x && kapot(save, x.uid);
+      const x = mijn(it), n = exemplarenVan(save, it.id).length, heb = !!x || isLeeg(it.id), aan = draagt(it);
       const mist = aan ? [] : eisMist(save, it.eis);
       const doek = el("canvas", { className: "iplaatje" });
       plaatje(doek, x ?? it);                   // alleen het ding zelf, ronddraaiend
-      return el("button", { className: ["tegel", aan && "aan", kies?.id === it.id && "gekozen", stuk && "kapot", ((!heb && it.prijs > save.goud) || mist.length) && "duur"].filter(Boolean).join(" "), title: it.naam, style: `--z:${zeldzaamVan(x ?? exemplaar(save, it.id)).kleur}`, onclick: () => kiesItem(it) },
-        doek, el("span", { className: "tnaam", textContent: it.naam }), el("small", { textContent: stuk ? "kapot" : aan ? "aan" : mist.length ? `${mist[0].naam} ${mist[0].nodig}` : heb ? (n > 1 ? `van jou ×${n}` : "van jou") : it.prijs ? `${it.prijs}` : "gratis" }));
+      return el("button", { className: ["tegel", aan && "aan", kies?.id === it.id && "gekozen", ((!heb && it.prijs > save.goud) || mist.length) && "duur"].filter(Boolean).join(" "), title: it.naam, style: `--z:${zeldzaamVan(x ?? exemplaar(save, it.id)).kleur}`, onclick: () => kiesItem(it) },
+        doek, el("span", { className: "tnaam", textContent: it.naam }), el("small", { textContent: aan ? "aan" : mist.length ? `${mist[0].naam} ${mist[0].nodig}` : heb ? (n > 1 ? `van jou ×${n}` : "van jou") : it.prijs ? `${it.prijs}` : "gratis" }));
     });
     P.vul(el("div", { className: "tegels" }, ...tegels), kies ? detail(kies) : el("p", { className: "hint", textContent: "Hier verkopen ze niks van deze soort." }));
   }
@@ -126,23 +126,22 @@ registreer("winkel", (gebiedId, soort) => {
   }
   // het gekozen item: naam, wat je ermee kunt, alle getallen, het verschil en de knoppen
   function detail(it) {
-    const x = mijn(it), heb = !!x || isLeeg(it.id), aan = draagt(it), stuk = !!x && kapot(save, x.uid), rep = x && soort === "smid" ? reparatiePrijs(save, x.uid) : 0;
+    const x = mijn(it), heb = !!x || isLeeg(it.id), aan = draagt(it);
     const vp = x && kanVerkopen(x) ? verkoopPrijs(x) : 0;
     // een eis (spel/skills.js): eerst je skills omhoog, dan pas kopen of aantrekken
     const mist = aan ? [] : eisMist(save, it.eis), eerst = mist.length ? `Eerst ${mist.map((m) => `${m.naam} ${m.nodig}`).join(" en ")}` : null;
     const knoppen = [
-      aan && !stuk ? knop("Draag je al", null, { uit: true }) : null,
+      aan ? knop("Draag je al", null, { uit: true }) : null,
       eerst && !aan ? knop(eerst, null, { uit: true, titel: `Je hebt ${mist.map((m) => `${m.naam} ${m.heb}`).join(" en ")}. Train in gevechten (bordje training).` }) : null,
-      heb && !aan && !stuk && !eerst ? knop("Aantrekken", () => trekAan(it), { hoofd: true, toets: "enter" }) : null,
+      heb && !aan && !eerst ? knop("Aantrekken", () => trekAan(it), { hoofd: true, toets: "enter" }) : null,
       !heb && !eerst ? knop(it.prijs ? `Kopen` : "Pakken", () => koop(it), { hoofd: true, icoon: it.prijs ? "munt" : null, sub: it.prijs ? `${it.prijs}` : null, klas: it.prijs > save.goud ? "teduur" : "", toets: "enter" }) : null,
-      rep ? knop(stuk ? "Repareren" : "Opknappen", () => herstel(x, rep), { hoofd: stuk, icoon: "hamer", sub: `${rep}`, toets: stuk ? "r enter" : "r" }) : null,
       heb && it.prijs ? knop("", () => koop(it), { icoon: "munt", titel: `Nog een kopen (${it.prijs})`, sub: `+1`, klas: it.prijs > save.goud ? "teduur" : "", toets: "+" }) : null,
       vp ? knop(zeker === x.uid ? "Zeker?" : "Verkopen", () => verkoopX(x), { sub: `+${vp}`, klas: zeker === x.uid ? "teduur" : "", titel: `Verkopen voor ${vp} goud`, toets: "v" }) : null,
     ];
-    return el("div", { className: `detail${stuk ? " kapot" : ""}` },
+    return el("div", { className: "detail" },
       el("div", { className: "dkop" },
         el("div", { className: "dnaam" }, el("b", { textContent: it.naam, style: `color:${zeldzaamVan(x ?? exemplaar(save, it.id)).kleur}`, title: soortTekst(x ?? exemplaar(save, it.id)) }),
-          stuk ? chip("kapot", "rood") : aan ? chip("draag je", "groen") : heb ? chip("van jou") : null,
+          aan ? chip("draag je", "groen") : heb ? chip("van jou") : null,
           it.eis ? chip(`vanaf ${eisTekst(it.eis)}`, mist.length ? "rood" : "groen", "Zo hoog moeten je skills zijn om dit te dragen") : null,
           it.waar.includes(gebiedId) ? null : chip("niet van hier", "", "Dit verkopen ze hier niet, maar het is wel van jou")),
         el("div", { className: "dknoppen" }, ...knoppen.filter(Boolean))),
@@ -177,12 +176,6 @@ registreer("winkel", (gebiedId, soort) => {
     bezoek.kocht = true; pas = null; zeker = null; bewaar();
     herbouw(); teken(); S.speel("munten"); zeg("gekocht");
     await blij();
-  }
-  async function herstel(x, prijs) {
-    if (save.goud < prijs) { zeg("duur"); return; }
-    if (!doe("repareer", { uid: x.uid })) return;
-    bezoek.kocht = true; bewaar();
-    herbouw(); teken(); S.speel("munten"); S.speel("blok", { vol: 0.5, toon: 1.3 }); zeg("gekocht");
   }
   function trekAan(it) { doe("draag", { slot: it.slot, ref: refVan(it) }); pas = null; herbouw(); teken(); }
   // verkopen: eerst "Zeker?", bij de tweede tik weg (droeg je het, dan trek je het uit)

@@ -124,13 +124,14 @@ export const eisTekst = (eis) => Object.entries(eis ?? {}).map(([id, n]) => `${S
 const STIJL = { snel: [["aanval", 2]], normaal: [["aanval", 1], ["kracht", 1]], zwaar: [["kracht", 2]] };
 const XP_REGELS = [
   // aanvallen die raak zijn: je stijl bepaalt de skill; met blote handen ook vechtkunst
-  (e, c) => e.type === "aanval" && e.wie === c.ik && e.raak && STIJL[c.actie] && [
-    ...STIJL[c.actie].map(([k, m]) => [k, e.schade * m]),
+  // (een tegenaanval telt als een normale klap, ook al is het niet jouw beurt)
+  (e, c, stijl = STIJL[e.tegen ? "normaal" : c.actie]) => e.type === "aanval" && e.wie === c.ik && e.raak && stijl && [
+    ...stijl.map(([k, m]) => [k, e.schade * m]),
     ...(c.wapen === "vuist" ? [["vechtkunst", e.schade * 1.2]] : []),
   ],
   // je vaardigheden: die van je wapen trainen wapenkunst, moves (vechtkunst) vechtkunst
   (e, c) => e.type === "vaardigheid" && e.wie === c.ik && [[VAARDIGHEDEN[e.id]?.set ? "vechtkunst" : "wapenkunst", 6], ["uithouding", 3]],
-  (e, c) => e.type === "aanval" && e.wie === c.ik && e.raak && VAARDIGHEDEN[c.actie] && [[VAARDIGHEDEN[c.actie].set ? "vechtkunst" : "wapenkunst", e.schade * 1.5]],
+  (e, c) => e.type === "aanval" && e.wie === c.ik && e.raak && !e.tegen && VAARDIGHEDEN[c.actie] && [[VAARDIGHEDEN[c.actie].set ? "vechtkunst" : "wapenkunst", e.schade * 1.5]],
   (e, c) => e.type === "schop" && e.wie === c.ik && [["vechtkunst", e.raak ? e.schade * 2 + 6 : 2]],
   // gezondheid groeit mee met alle schade die je doet (zoals hitpoints)
   (e, c) => (e.type === "aanval" || e.type === "schop") && e.wie === c.ik && e.raak && [["gezondheid", e.schade * 0.35]],
@@ -143,6 +144,7 @@ const XP_REGELS = [
   ],
   (e, c) => e.type === "pantserweg" && e.wie === c.ik && [["pantserdracht", 10]],
   (e, c) => e.type === "verdedig" && e.wie === c.ik && [["verdediging", 2]],
+  (e, c) => e.type === "tegenaanval" && e.wie === c.ik && [["verdediging", 6]],
   // bewegen
   (e, c) => e.type === "lopen" && e.wie === c.ik && (e.ren ? [["uithouding", 6]] : [["behendigheid", 2]]),
   (e, c) => e.type === "rust" && e.wie === c.ik && [["uithouding", 4]],

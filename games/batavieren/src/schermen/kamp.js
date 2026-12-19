@@ -6,10 +6,8 @@ import { registreer, ga } from "../kern/schermen.js";
 import { save, bewaar } from "../kern/opslag.js";
 import { podium, figuur, startLoop, naarPose, loop_, lookSpeler, GROND } from "../kern/podium.js";
 import { verteller } from "../kern/verteller.js";
-import { kapot, ITEM } from "../spel/winkel.js";
 import { SKILLS, GROEPEN, levelVan, voortgang, XP_VOOR, MAX_LEVEL, totaalLevel, strijdniveau, MIJLPALEN } from "../spel/skills.js";
 import { aanpassingTekst } from "../spel/kenmerken.js";
-import { basisVan } from "../spel/inventaris.js";
 import { GEBIED, kampVan, ranglijstOpen } from "../data/gebieden.js";
 import { WINKELS, VERKOPERS } from "../data/winkels.js";
 import { vrijTegen } from "../data/vrijspel.js";
@@ -55,9 +53,8 @@ registreer("kamp", (id = null) => {
     return tegel(naam, () => kies(doel), { beeld: binnen ? w.bg : K.bg, focus: binnen ? null : rond(doel), sub, aan, dicht: doel === "restaurant", toets: { smid: "h", kleermaker: "n", training: "t" }[doel] });
   };
   const plekken = el("div", { className: "plekken" });
-  const stuk = () => Object.values(save.aan).filter((ref) => kapot(save, ref)).map((ref) => ITEM[basisVan(ref)].naam.toLowerCase());
   const tekenPlekken = () => plekken.replaceChildren(...[
-    WK.smid?.verkoper && plekTegel("smid", WK.smid.titel, stuk().length ? `Repareer: ${stuk().join(", ")}` : VERKOPERS[WK.smid.verkoper]?.naam),
+    WK.smid?.verkoper && plekTegel("smid", WK.smid.titel, VERKOPERS[WK.smid.verkoper]?.naam),
     WK.kleermaker?.verkoper && plekTegel("kleermaker", WK.kleermaker.titel, VERKOPERS[WK.kleermaker.verkoper]?.naam),
     plekTegel("training", "TRAINING", `Skills · totaal level ${totaalLevel(save)}`, open === "training"),
     bord() && tegel("MISSIEBORD", () => kies("missies"), { beeld: K.bg, focus: rond("training"), sub: bordSub(), aan: open === "missies", toets: "b" }),
@@ -67,8 +64,7 @@ registreer("kamp", (id = null) => {
   const fxK = (tekst, kleur, x = f.x, y = GROND - 190) => zweef(stage, x, y, tekst, kleur, 1400);
   // vaste indeling (ui/onderdelen.js): linksboven waar je bent en je geld, rechtsboven je strijder
   // en het menu, onderin wat je hier kunt doen
-  const kapotChip = el("span", { className: "liggend" });   // staand staat het op de tegel van de smid
-  zet(ui.links, titelbord(K.naam(save), `${save.winst} gewonnen · ${save.verlies} verloren`), geld(save), kapotChip);
+  zet(ui.links, titelbord(K.naam(save), `${save.winst} gewonnen · ${save.verlies} verloren`), geld(save));
   ui.rechts.prepend(ranglijstOpen(save) ? knop("", () => ga("ranglijst", "kamp"), { icoon: "lauwer", titel: "Ranglijst: de andere Batavieren", toets: "l" }) : "", knop("", () => toonStrijder(scherm, save), { icoon: "gezicht", titel: "Jouw strijder: alle getallen en je uitrusting", toets: "j" }));
   app().replaceChildren(wrap);
 
@@ -126,8 +122,6 @@ registreer("kamp", (id = null) => {
   }
   function tekenBalk() {
     const n = G.volgende(save), volgende = n != null ? G.tegen(save, n) : null, vrij = G.vrijOpen(save) ? vrijTegen(save, G) : null;
-    const kapotte = stuk();
-    kapotChip.replaceChildren(kapotte.length ? chip(`Kapot: ${kapotte.join(", ")}`, "rood", "Laat het repareren bij de smid") : "");
     zet(ui.onder,
       // alleen icoontjes: de naam staat in de tooltip, spelers klikken zelf rond
       volgende ? knop("", () => ga("gevecht", G.id, n), { hoofd: true, icoon: "zwaard", titel: `${volgende.baas ? "Baas" : "Verhaal"}: ${volgende.naam}`, toets: "enter" }) : null,

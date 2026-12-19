@@ -84,7 +84,7 @@ export function zet(T, g, pid, actie, nu = Date.now()) {
   if (T.fase !== "gevecht") throw new Nee("Er is geen gevecht bezig.");
   if (wieAanZet(T, g) !== pid) throw new Nee("Je bent niet aan de beurt.");
   const vanaf = g.log.length;
-  doe(g, { type: String(actie?.type ?? "verdedig"), ...(typeof actie?.doel === "string" ? { doel: actie.doel } : {}) });
+  doe(g, { type: String(actie?.type ?? "verdedig"), ...(typeof actie?.doel === "string" ? { doel: actie.doel } : {}), ...(typeof actie?.zone === "string" ? { zone: actie.zone } : {}) });
   draai(T, g, nu);
   return g.log.slice(vanaf);
 }

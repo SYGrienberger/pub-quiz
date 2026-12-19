@@ -1,11 +1,11 @@
 // Het kamp: wat je kunt kopen (smid en kleermaker), en hoe je uitrusting en skills je
 // vechtkracht bepalen. Geen graphics hier, zodat scripts/check.js het kan testen.
 import { START } from "../data/tegenstanders.js";
-import { PANTSER, WAPENS, stuk, heel, vaardighedenVan } from "./regels.js";
+import { PANTSER, WAPENS, stuk, vaardighedenVan } from "./regels.js";
 import { vulMoves, gekozenMoves, setAanpassingen } from "./moves.js";
 import { bouwAanpassingen } from "./kenmerken.js";
 import { skillAanpassingen, vanTraining, migreerXp } from "./skills.js";
-import { exemplaar, itemVan, waarden, heeft, vulInventaris, verfVan, LEEG, maxDuur, duurVanX } from "./inventaris.js";
+import { exemplaar, itemVan, waarden, heeft, vulInventaris, verfVan } from "./inventaris.js";
 
 export { ITEMS, ITEM, TABS, VERF } from "../data/items.js";
 import { ITEMS, ITEM } from "../data/items.js";
@@ -44,12 +44,12 @@ export function uitrustingLook(aan, verf, schade) {
   return look;
 }
 // Hoe één exemplaar eruitziet: de look uit de catalogus met zijn eigen kleuren en deuken.
-// schade(ref): optioneel, hoe gehavend (standaard uit de opslag; in een gevecht uit de strijder).
-export function lookExemplaar(save, x, schade = (ref) => schadeVan(save, ref)) {
+// schade(ref): optioneel, hoe gehavend (in een gevecht uit de strijder; daarbuiten is alles heel).
+export function lookExemplaar(save, x, schade = null) {
   const it = itemVan(x); if (!it) return null;
   const l = { ...it.look }, v = x.verf;
   if (v) Object.assign(l, v);           // kleur, trim, kleur2, patroon: zelfde namen als in figuur.js
-  const k = schade(x.uid) ?? 0; if (k > 0) l.schade = k;
+  const k = schade?.(x.uid) ?? 0; if (k > 0) l.schade = k;
   return l;
 }
 // Wat figuur.js tekent voor jouw uitrusting (aan = per slot een ref).
@@ -60,29 +60,11 @@ export function lookUitrusting(save, aan = heelAan(save), schade) {
 }
 export { verfVan };
 
-// ---- pantser: slijt in gevechten, de smid repareert het (kleding slijt niet). ref = uid uit aan.
+// ---- pantser: houdt per gevecht 1 of 2 klappen stevig tegen en is daarna weer heel (geen slijtage,
+// geen smid nodig). ref = uid uit aan.
 export const beschermtVan = (id) => PANTSER[ITEM[id]?.look.id];                  // ook kleding
-export const slijt = (save, ref) => maxDuur(exemplaar(save, ref)) != null;
-export const duurVan = (save, ref) => duurVanX(exemplaar(save, ref)) ?? 0;
-export const schadeVan = (save, ref) => { const x = exemplaar(save, ref), m = maxDuur(x); return m ? 1 - duurVanX(x) / m : 0; };
-export const kapot = (save, ref) => slijt(save, ref) && duurVan(save, ref) <= 0;
-export const reparatiePrijs = (save, ref) => { const x = exemplaar(save, ref); return slijt(save, ref) ? Math.ceil(itemVan(x).prijs * 0.5 * schadeVan(save, ref)) : 0; };
-export function repareer(save, ref) { const x = exemplaar(save, ref); if (x && !x.los) delete x.duur; }
-// Wat je aan hebt, zonder kapot pantser (dat ben je kwijtgeraakt tot het gerepareerd is).
-export function heelAan(save, aan = save.aan) {
-  const a = { ...aan };
-  for (const [slot, ref] of Object.entries(a)) if (kapot(save, ref)) a[slot] = LEEG[slot] ?? ref;
-  return a;
-}
-// Na een gevecht: wat er van je pantser over is terugschrijven (stukken hebben de ref van hun exemplaar).
-export function naGevecht(save, strijder, aan = save.aan) {
-  for (const ref of Object.values(aan)) {
-    const x = exemplaar(save, ref), m = maxDuur(x); if (m == null || x.los) continue;
-    const st = strijder.stukken.find((s) => s.ref === ref);
-    const over = st ? Math.round(st.duur * 10) / 10 : 0;
-    if (over >= m) delete x.duur; else x.duur = Math.max(0, over);
-  }
-}
+// Wat je aan hebt (een kopie, om in te passen).
+export const heelAan = (save, aan = save.aan) => ({ ...aan });
 
 // Vechtwaarden: start + skills + uitrusting (zie waarden() in inventaris.js voor één exemplaar).
 // Alles wat je sterker maakt, is een aanpassing (spel/kenmerken.js): de bonussen van items, hun
@@ -100,7 +82,7 @@ export function vechtwaarden(save, aan = save.aan) {
     lijst.push(...w.aanpassingen);
     if (slot === "wapen") { W = w.wapen; c.wapenCat = WAPENS[it.look.id]?.cat ?? "vuist"; }
     if (slot === "schild") blok = w.blok;
-    if (w.pantser) { const st = stuk(it.look.id, duurVanX(x) ?? undefined, w.pantser, x.uid); if (heel(st)) stukken.push(st); }
+    if (w.pantser) stukken.push(stuk(it.look.id, w.pantser, x.uid));
     mods.push(...w.mods);
   }
   const aanp = bouwAanpassingen(s, lijst, c);

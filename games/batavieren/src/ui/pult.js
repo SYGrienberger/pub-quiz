@@ -15,7 +15,7 @@ import { el } from "../kern/dom.js";
 import { AANVALLEN } from "../spel/regels.js";
 import { knop } from "./onderdelen.js";
 import { px } from "./pixel.js";
-import { kosten, OVERIG, SNELHEID, vaardigheden } from "./hud.js";
+import { kosten, OVERIG, SNELHEID, vaardigheden, mikRij } from "./hud.js";
 
 // De knoppen van het pult: [id, tekst, icoon, spiegel?]. Een nieuwe actie in spel/regels.js
 // (opties) krijgt hier een regel en staat dan vanzelf op het pult.
@@ -43,10 +43,11 @@ export function maakPult(scherm, { thema, publiekNaam = "PUBLIEK", kies }) {
   const aanval = el("div", { className: "paanval" }, ...Object.entries(AANVALLEN).map(([id, A]) => (K[id] = knop(A.naam.toUpperCase(), doe(id), { klas: `rond p-${id}`, sub: " " }))));
   const overig = el("div", { className: "poverig" }, ...OVERIG.map(([id, naam, ic]) => (K[id] = knop(naam, doe(id), { icoon: ic, klas: "pil", sub: " " }))));
   const besturing = el("div", { className: "pbesturing" }, lopen, aanval);
+  const M = mikRij(kies, "mik pmik");
   // vaardigheden: per strijder anders (en een baas kan er onderweg bij krijgen), dus steeds opnieuw
   const vaardig = el("div", { className: "pvaardig" });
   let vaardigIds = "";
-  const knoppenVak = el("div", { className: "pknoppen" }, besturing, vaardig, overig);
+  const knoppenVak = el("div", { className: "pknoppen" }, M.rij, besturing, vaardig, overig);
 
   const pult = el("div", { className: `pult pt-${thema} wacht` }, el("div", { className: "pstand" }, Z.a, Z.b), publiek, knoppenVak);
   for (const t of ["click", "pointerdown"]) pult.addEventListener(t, (e) => e.stopPropagation());   // niet doortikken naar de verteller
@@ -54,6 +55,7 @@ export function maakPult(scherm, { thema, publiekNaam = "PUBLIEK", kies }) {
 
   // wat er onder een knop staat: de kans en de kosten (of waarom het nu niet kan)
   function vul() {
+    M.zet(opties.mik);
     const vs = vaardigheden(opties), ids = vs.map(([id]) => id).join();
     if (ids !== vaardigIds) {
       for (const id of vaardigIds.split(",").filter(Boolean)) delete K[id];
@@ -65,7 +67,7 @@ export function maakPult(scherm, { thema, publiekNaam = "PUBLIEK", kies }) {
       b.dataset.titel ??= b.title;
       b.disabled = !magKiezen || !o.mag; b.title = o.mag || !magKiezen ? b.dataset.titel : `${b.dataset.titel}: ${o.waarom ?? "kan nu niet"}`;
       if (!small) continue;
-      if (SNELHEID[id]) small.innerHTML = o.mag ? `${Math.round(o.kans * 100)}% ${kosten(SNELHEID[id], 1)}` : (o.waarom ?? "");
+      if (SNELHEID[id]) small.innerHTML = o.mag ? `${o.combo ? "COMBO " : ""}${Math.round(o.kans * 100)}% ${kosten(SNELHEID[id], 1)}` : (o.waarom ?? "");
       else if (o.vaardigheid) small.innerHTML = o.mag ? `${o.kost}${px("bliksem", 1)}` : (o.waarom ?? "");
       else { const r = OVERIG.find((x) => x[0] === id)?.[3] ?? ""; small.innerHTML = id === "schop" ? (o.mag ? `${Math.round(o.kans * 100)}% ${kosten(1, 1)}` : (o.waarom ?? "")) : r; }
     }

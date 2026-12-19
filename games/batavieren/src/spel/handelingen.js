@@ -7,7 +7,6 @@
 //
 //   koop      { basis, gebied }     kopen bij de smid of kleermaakster (en meteen aantrekken)
 //   verkoop   { uid }
-//   repareer  { uid }               bij de smid; kost wat er stuk is
 //   verf      { uid, veld, waarde } een kleur of patroon (gratis)
 //   draag     { slot, ref }         aantrekken: een uid uit je inventaris, of "niks" (LEEG)
 //             (kopen en aantrekken alleen als je skills hoog genoeg zijn voor de eis van het item)
@@ -17,7 +16,6 @@
 import { ITEM, VERF } from "../data/items.js";
 import { REGELS } from "../data/gevechten.js";
 import { geef, verkoop, kanVerkopen, isLeeg, heeft, STANDAARD_VERF } from "./inventaris.js";
-import { reparatiePrijs, repareer } from "./winkel.js";
 import { PATTERNS } from "./kleuren.js";
 import { vulMoves, MAX_GEKOZEN } from "./moves.js";
 import { eisMist } from "./skills.js";
@@ -47,14 +45,6 @@ export const HANDELINGEN = {
     const x = exemplaarVan(save, uid);
     if (!kanVerkopen(x)) nee("Dat kun je niet verkopen.");
     return { prijs: verkoop(save, uid) };
-  },
-  repareer(save, { uid }) {
-    exemplaarVan(save, uid);
-    const prijs = reparatiePrijs(save, uid);
-    if (!prijs) nee("Daar is niks aan te repareren.");
-    if (save.goud < prijs) nee("Te duur.");
-    save.goud -= prijs; repareer(save, uid);
-    return { prijs };
   },
   verf(save, { uid, veld, waarde }) {
     const x = exemplaarVan(save, uid), soort = ITEM[x.basis]?.kleur;

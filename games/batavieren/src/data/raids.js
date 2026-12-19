@@ -31,7 +31,7 @@ export const RAIDS = {
     // de draak groeit mee met het aantal spelers
     vijanden: (n) => {
       const D = MONSTERS.draak;
-      return [{ ...D, stats: { ...D.stats, hp: Math.round(D.stats.hp * 0.4 * n), kracht: D.stats.kracht + Math.max(0, n - 2) } }];
+      return [{ ...D, stats: { ...D.stats, hp: Math.round(D.stats.hp * 0.4 * n), kracht: D.stats.kracht + Math.max(0, n - 2) * 2 } }];
     },
     intro: ["De grond trilt. Uit de heide komt Nidhögg, groter dan ooit.", "Vandaag vecht niemand alleen."],
     beloning: { goud: 420 },
